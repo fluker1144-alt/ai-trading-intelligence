@@ -3,7 +3,8 @@
 import json, math, time
 from datetime import datetime, timedelta, timezone
 from urllib.request import Request, urlopen
-from urllib.parse import urlencode
+from urllib.parse import urlencode, quote
+from urllib.error import HTTPError, URLError
 
 BASE = "https://api.tejhq.dev"
 SYMBOLS = [
@@ -13,12 +14,21 @@ SYMBOLS = [
  "ADANIPORTS","BAJFINANCE","BAJAJFINSV","ASIANPAINT","ULTRACEMCO","TITAN"
 ]
 def get_json(url):
-    req = Request(url, headers={"User-Agent":"IGRIS-market-research/1.0","Accept":"application/json"})
-    with urlopen(req, timeout=25) as r:
-        return json.loads(r.read().decode("utf-8"))
+    last_error = None
+    for attempt in range(4):
+        try:
+            req = Request(url, headers={"User-Agent":"IGRIS-market-research/1.0","Accept":"application/json"})
+            with urlopen(req, timeout=25) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+            last_error = exc
+            if attempt == 3:
+                break
+            time.sleep((1, 2, 4)[attempt])
+    raise RuntimeError(f"Market data request failed after retries: {last_error}")
 def rows_for(symbol):
     start=(datetime.now(timezone.utc)-timedelta(days=180)).date().isoformat()
-    url=BASE+"/v1/ohlcv/nse/"+symbol+"?"+urlencode({"from":start})
+    url=BASE+"/v1/ohlcv/nse/"+quote(symbol, safe="")+"?"+urlencode({"from":start})
     payload=get_json(url)
     rows=payload.get("data",payload) if isinstance(payload,dict) else payload
     out=[]
@@ -123,5 +133,9 @@ def main():
       "bullish":bullish[:12],"bearish":bearish[:12],"stocks":analysed,"errors":errors[:12]
     }
     with open("market-data.json","w",encoding="utf-8") as f:json.dump(data,f,ensure_ascii=False)
-    print("IGRIS snapshot:",len(analysed),"symbols; breadth",breadth,"as of",data["as_of"])
+    print("IGRIS snapshot:",len(analysed),"of",len(SYMBOLS),"configured symbols; breadth",breadth,"as of",data["as_of"])
+    if errors:
+        print("DATA ERRORS:", json.dumps(errors, ensure_ascii=False))
+    if len(analysed) < max(20, int(len(SYMBOLS) * 0.8)):
+        raise RuntimeError(f"Insufficient market-data coverage: {len(analysed)}/{len(SYMBOLS)}. Refusing to publish an incomplete snapshot.")
 if __name__=="__main__":main()
