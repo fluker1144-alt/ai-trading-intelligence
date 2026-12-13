@@ -29,7 +29,7 @@ class MockRecognition {
 }
 class MockUtterance { constructor(text){this.text=text;this.rate=1;this.pitch=1;this.volume=1;} }
 const utterances=[];
-const speech={getVoices:()=>[],cancel:()=>{},speak:u=>utterances.push(u)};
+const speech={getVoices:()=>[],cancel:()=>{},resume:()=>{},speak:u=>utterances.push(u)};
 const marketData={
   generated_at:'2026-12-13T00:00:00Z',as_of:'2026-12-11',exchange_as_of:{NSE:'2026-12-11',BSE:'2026-12-11'},
   market:{breadth:'BEARISH',advances:10,declines:20,unchanged:2,stocks_covered:32,nse_covered:20,bse_covered:12,technical_stocks_covered:1,nifty:{last:26000,change_pct:-0.5,bias:'BEARISH'},banknifty:{last:59000,change_pct:-0.4,bias:'MIXED'}},
@@ -52,10 +52,15 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
 
 (async()=>{
   await tick();
-  assert.equal(recognitions.length,1,'saved voice preference auto-starts wake listener on revisit');
+  assert.equal(utterances[0].text,'IGRIS online. Voice output is ready, Boss.','voice output is primed when the saved voice session resumes');
+  utterances[0].onend();
+  assert.equal(recognitions.length,1,'saved voice preference auto-starts wake listener after voice priming');
   assert.equal(getElementById('igrisDock').classList.contains('active'),true,'compact red IGRIS orb appears in standby');
   recognitions[0].onresult(speechResult('IGRIS BRO'));
   assert.equal(utterances.at(-1).text,'At your service, Boss. What do you need?','IGRIS BRO wake phrase gets acknowledgement');
+  assert.equal(recognitions[0].stopped,true,'microphone recognition stops before speech playback');
+  assert.equal(utterances.at(-1).volume,1,'speech playback uses full phone output volume');
+  assert.equal(utterances.at(-1).rate,1.02,'speech playback uses a clearer, faster voice rate');
   assert.equal(getElementById('igrisOverlay').classList.contains('active'),true,'IGRIS popup appears after wake phrase');
   utterances.at(-1).onend();
   assert.equal(recognitions.length,2,'assistant listens for a question after wake acknowledgement');
@@ -68,5 +73,5 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
   assert.equal(getElementById('igrisDock').classList.contains('active'),true,'IGRIS orb returns to standby after answer');
   getElementById('igrisClose').fire('click');
   assert.equal(getElementById('voiceEnable').hidden,false,'manual stop returns the enable control');
-  console.log('Voice smoke test passed: saved opt-in auto-start -> IGRIS BRO wake phrase -> animated popup -> spoken answer -> standby orb.');
+  console.log('Voice smoke test passed: saved opt-in -> audio priming -> wake phrase -> microphone pause -> spoken answer -> standby orb.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
