@@ -60,14 +60,18 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
   assert.equal(recognitions.length,1,'saved voice preference auto-starts wake listener after voice priming');
   assert.equal(getElementById('igrisDock').classList.contains('active'),true,'compact red IGRIS orb appears in standby');
   recognitions[0].onresult(speechResult('IGRIS BRO'));
+  assert.equal(utterances.length,1,'speech waits until the microphone session ends naturally');
+  recognitions[0].onend();
   assert.equal(utterances.at(-1).text,'At your service, Boss. What do you need?','IGRIS BRO wake phrase gets acknowledgement');
-  assert.equal(recognitions[0].stopped,true,'microphone recognition stops before speech playback');
+  assert.equal(recognitions[0].stopped,false,'recognition is not forcibly stopped before speech playback');
   assert.equal(utterances.at(-1).volume,1,'speech playback uses full phone output volume');
   assert.equal(utterances.at(-1).rate,1.02,'speech playback uses a clearer, faster voice rate');
   assert.equal(getElementById('igrisOverlay').classList.contains('active'),true,'IGRIS popup appears after wake phrase');
   utterances.at(-1).onend();
   assert.equal(recognitions.length,2,'assistant listens for a question after wake acknowledgement');
   recognitions[1].onresult(speechResult('what is NIFTY trend'));
+  assert.equal(utterances.length,2,'answer waits for natural microphone session end');
+  recognitions[1].onend();
   await tick();
   assert.match(utterances.at(-1).text,/BEARISH/,'assistant answers from loaded market data');
   utterances.at(-1).onend();
@@ -76,5 +80,5 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
   assert.equal(getElementById('igrisDock').classList.contains('active'),true,'IGRIS orb returns to standby after answer');
   getElementById('igrisClose').fire('click');
   assert.equal(getElementById('voiceEnable').hidden,false,'manual stop returns the enable control');
-  console.log('Voice smoke test passed: user activation -> audio priming -> wake phrase -> microphone pause -> spoken answer -> standby orb.');
+  console.log('Voice smoke test passed: user activation -> audio priming -> wake phrase -> natural microphone end -> spoken answer -> standby orb.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
