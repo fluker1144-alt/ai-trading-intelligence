@@ -40,7 +40,7 @@ const marketData={
 const context={
   console,Date,Math,Number,String,Array,Object,RegExp,JSON,Promise,
   document:{visibilityState:'visible',getElementById,querySelectorAll:()=>[],addEventListener:()=>{}},
-  window:{SpeechRecognition:MockRecognition,addEventListener:()=>{}},
+  window:{SpeechRecognition:MockRecognition,speechSynthesis:speech,addEventListener:()=>{}},
   SpeechRecognition:MockRecognition,SpeechSynthesisUtterance:MockUtterance,speechSynthesis:speech,
   fetch:async url=>({ok:true,json:async()=>url.includes('market-data')?marketData:{items:[]}}),
   setInterval:()=>0,setTimeout:()=>1,clearTimeout:()=>{},
