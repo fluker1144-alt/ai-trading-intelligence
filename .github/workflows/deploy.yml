@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -38,6 +38,8 @@ jobs:
           PY
       - name: Run offline market-engine tests
         run: python -B -m unittest discover -s tests -v
+      - name: Run browser voice interaction smoke test
+        run: node tests/test_voice.js
       - name: Generate NSE technical intelligence
         run: python scripts/generate_market_data.py
       - name: Validate complete NSE and BSE market snapshots
