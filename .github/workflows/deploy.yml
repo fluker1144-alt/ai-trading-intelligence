@@ -23,6 +23,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate frontend JavaScript and Python syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+          Path("/tmp/igris-frontend.js").write_text(script, encoding="utf-8")
+          PY
+          node --check /tmp/igris-frontend.js
+          python -m py_compile scripts/generate_market_data.py
       - name: Generate NSE technical intelligence
         run: python scripts/generate_market_data.py
       - name: Fetch India market headlines
