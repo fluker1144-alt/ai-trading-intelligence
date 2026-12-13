@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "45 2 * * 1-5"
     - cron: "0 13 * * 1-5"
+    - cron: "0 16 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -36,8 +36,32 @@ jobs:
           from pathlib import Path
           compile(Path("scripts/generate_market_data.py").read_text(encoding="utf-8"), "scripts/generate_market_data.py", "exec")
           PY
+      - name: Run offline market-engine tests
+        run: python -m unittest discover -s tests -v
       - name: Generate NSE technical intelligence
         run: python scripts/generate_market_data.py
+      - name: Validate complete NSE and BSE market snapshots
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("market-data.json")
+          if not path.exists():
+              raise SystemExit("market-data.json was not generated")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          market = data.get("market", {})
+          universe = data.get("universe", [])
+          exchanges = {row.get("exchange") for row in universe}
+          if not {"NSE", "BSE"}.issubset(exchanges):
+              raise SystemExit(f"Missing exchange data: {exchanges}")
+          if len(universe) < 1000:
+              raise SystemExit(f"Unexpectedly small universe: {len(universe)}")
+          if not data.get("stocks"):
+              raise SystemExit("No technical stock scans were generated")
+          if market.get("stocks_covered") != len(universe):
+              raise SystemExit("Universe count does not match snapshot rows")
+          print(f"Validated {len(universe)} NSE+BSE daily records and {len(data['stocks'])} technical scans")
+          PY
       - name: Fetch India market headlines
         run: |
           python - <<'PY'
