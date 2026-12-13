@@ -54,18 +54,36 @@ def payload_rows(payload):
 
 
 def snapshot_for(exchange):
-    """Find the newest available daily exchange snapshot, including holidays."""
+    """Fetch every page of the latest available daily exchange snapshot."""
     today = datetime.now(timezone.utc).astimezone(
         timezone(timedelta(hours=5, minutes=30))
     ).date()
     last_error = None
-    for offset in range(8):
-        day = (today - timedelta(days=offset)).isoformat()
-        url = f"{BASE}/v1/snapshot/{exchange}?{urlencode({'date': day})}"
+    for offset_days in range(8):
+        day = (today - timedelta(days=offset_days)).isoformat()
+        first_url = f"{BASE}/v1/snapshot/{exchange}?{urlencode({'date': day, 'limit': 200, 'offset': 0})}"
         try:
-            rows = payload_rows(get_json(url))
+            first_payload = get_json(first_url)
+            all_rows = payload_rows(first_payload)
+            meta = first_payload.get("meta", {}) if isinstance(first_payload, dict) else {}
+            total = int(meta.get("total", len(all_rows)) or len(all_rows))
+            page_offset = meta.get("next_offset")
+            if page_offset is None and len(all_rows) < total:
+                page_offset = len(all_rows)
+            while page_offset is not None and len(all_rows) < total:
+                page_url = f"{BASE}/v1/snapshot/{exchange}?{urlencode({'date': day, 'limit': 200, 'offset': int(page_offset)})}"
+                page_payload = get_json(page_url)
+                page_rows = payload_rows(page_payload)
+                if not page_rows:
+                    break
+                all_rows.extend(page_rows)
+                page_meta = page_payload.get("meta", {}) if isinstance(page_payload, dict) else {}
+                next_offset = page_meta.get("next_offset")
+                page_offset = next_offset if next_offset is not None else (
+                    len(all_rows) if len(all_rows) < total else None
+                )
             clean = []
-            for row in rows:
+            for row in all_rows:
                 if not isinstance(row, dict):
                     continue
                 symbol = str(row.get("symbol") or row.get("ticker") or "").strip()
@@ -101,9 +119,7 @@ def snapshot_for(exchange):
             raise RuntimeError(f"{exchange.upper()} snapshot request failed: {exc}") from exc
         except Exception as exc:
             raise RuntimeError(f"{exchange.upper()} snapshot provider unavailable: {exc}") from exc
-        time.sleep(0.15)
     raise RuntimeError(f"No {exchange.upper()} daily snapshot found in the last 8 days: {last_error}")
-
 
 def number(value):
     try:
@@ -258,14 +274,6 @@ def analyse(symbol, exchange, rows):
         "liquidity_sweep": sweep,
         "support": support,
         "resistance": resistance,
-        "history": [{
-            "date": row["date"],
-            "open": round(row["open"], 2),
-            "high": round(row["high"], 2),
-            "low": round(row["low"], 2),
-            "close": round(row["close"], 2),
-            "volume": int(row["volume"]),
-        } for row in rows[-120:]],
     }
 
 
@@ -297,12 +305,26 @@ def main():
         exchange_rows[exchange.upper()] = rows
         print(f"{exchange.upper()} snapshot: {len(rows)} instruments on {day}")
 
-    universe = exchange_rows["NSE"] + exchange_rows["BSE"]
-    universe.sort(key=lambda row: (row["exchange"], -row["turnover"], row["symbol"]))
-    advances = sum(1 for row in universe if row["change_pct"] > 0)
-    declines = sum(1 for row in universe if row["change_pct"] < 0)
-    unchanged = len(universe) - advances - declines
+    # Raw exchange rows remain in memory only. The public Pages artifact contains
+    # derived indicators and summaries, not a mirror of the provider's dataset.
+    all_rows = exchange_rows["NSE"] + exchange_rows["BSE"]
+    advances = sum(1 for row in all_rows if row["change_pct"] > 0)
+    declines = sum(1 for row in all_rows if row["change_pct"] < 0)
+    unchanged = len(all_rows) - advances - declines
     breadth = "BULLISH" if advances > declines * 1.15 else "BEARISH" if declines > advances * 1.15 else "MIXED"
+
+    def mover(row, label):
+        return {
+            "exchange": row["exchange"],
+            "symbol": row["symbol"],
+            "close": row["close"],
+            "change_pct": row["change_pct"],
+            "direction": "BULLISH" if row["change_pct"] > 0 else "BEARISH" if row["change_pct"] < 0 else "MIXED",
+            "structure": label,
+        }
+
+    top_gainers = [mover(row, "Daily top gainer") for row in sorted(all_rows, key=lambda row: row["change_pct"], reverse=True) if row["change_pct"] > 0][:10]
+    top_losers = [mover(row, "Daily top loser") for row in sorted(all_rows, key=lambda row: row["change_pct"]) if row["change_pct"] < 0][:10]
 
     scan_candidates = []
     for exchange in ("NSE", "BSE"):
@@ -334,13 +356,14 @@ def main():
         "exchange_as_of": exchange_dates,
         "source": "TejHQ keyless NSE/BSE daily snapshots and OHLCV; Yahoo Finance index charts where available",
         "data_type": "END_OF_DAY",
+        "data_policy": "Only derived market statistics and technical research are published. Raw exchange snapshots and historical OHLCV are not included in this public artifact.",
         "disclaimer": "Daily exchange snapshots are not live quotes. Technical scores are deterministic research heuristics, not trained forecasts or calibrated win probabilities. Verify current prices and corporate actions independently.",
         "market": {
             "breadth": breadth,
             "advances": advances,
             "declines": declines,
             "unchanged": unchanged,
-            "stocks_covered": len(universe),
+            "stocks_covered": len(all_rows),
             "technical_stocks_covered": len(analysed),
             "nse_covered": len(exchange_rows["NSE"]),
             "bse_covered": len(exchange_rows["BSE"]),
@@ -353,24 +376,26 @@ def main():
                 "count": len(exchange_rows[exchange]),
             } for exchange in ("NSE", "BSE")
         },
-        "bullish": bullish[:15],
-        "bearish": bearish[:15],
+        "top_gainers": top_gainers,
+        "top_losers": top_losers,
+        "bullish": bullish[:10],
+        "bearish": bearish[:10],
         "stocks": analysed,
-        "universe": universe,
-        "scan_errors": scan_errors[:40],
+        "scan_errors": scan_errors[:30],
     }
     with open("market-data.json", "w", encoding="utf-8") as output:
         json.dump(data, output, ensure_ascii=False, separators=(",", ":"))
     print(
-        f"IGRIS: {len(universe)} NSE+BSE snapshot rows; "
+        f"IGRIS: {len(all_rows)} NSE+BSE snapshot rows; "
         f"{len(analysed)}/{len(scan_candidates)} technical scans; "
         f"breadth {breadth}; as of {data['as_of']}"
     )
     if not exchange_rows["NSE"] or not exchange_rows["BSE"]:
         raise RuntimeError("Both NSE and BSE snapshots are required; refusing incomplete exchange publication.")
-    if len(universe) < 1000:
-        raise RuntimeError(f"Unexpectedly small exchange universe ({len(universe)}); refusing to publish.")
-
+    if len(all_rows) < 1000:
+        raise RuntimeError(f"Unexpectedly small exchange universe ({len(all_rows)}); refusing to publish.")
+    if not analysed:
+        raise RuntimeError("No technical stock analysis succeeded; refusing to publish an empty scan.")
 
 if __name__ == "__main__":
     main()
