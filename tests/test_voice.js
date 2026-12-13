@@ -4,8 +4,10 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const html = fs.readFileSync('index.html', 'utf8');
-const match = html.match(/<script>([\\s\\S]*?)<\\/script>/);
-assert.ok(match, 'inline application script exists');
+const scriptStart = html.indexOf('<script>');
+const scriptEnd = html.indexOf('</script>', scriptStart);
+assert.ok(scriptStart >= 0 && scriptEnd > scriptStart, 'inline application script exists');
+const script = html.slice(scriptStart + 8, scriptEnd);
 
 class Element {
   constructor(id) {
@@ -44,7 +46,7 @@ const context={
   setInterval:()=>0,setTimeout:()=>1,clearTimeout:()=>{},
 };
 vm.createContext(context);
-vm.runInContext(match[1],context,{timeout:3000});
+vm.runInContext(script,context,{timeout:3000});
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcript}],{isFinal:true})]});
 
