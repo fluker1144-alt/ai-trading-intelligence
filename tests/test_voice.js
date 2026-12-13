@@ -1,0 +1,65 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const html = fs.readFileSync('index.html', 'utf8');
+const match = html.match(/<script>([\\s\\S]*?)<\\/script>/);
+assert.ok(match, 'inline application script exists');
+
+class Element {
+  constructor(id) {
+    this.id=id; this.value=''; this.textContent=''; this.innerHTML='';
+    this.className=''; this.hidden=false; this.disabled=false;
+    this.style={}; this.handlers={};
+    this.classList={add:()=>{},remove:()=>{}};
+  }
+  addEventListener(name, fn) { this.handlers[name]=fn; }
+  fire(name, event={}) { if(this.handlers[name]) this.handlers[name](event); }
+}
+const elements=new Map();
+const getElementById=id=>{if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id)};
+const recognitions=[];
+class MockRecognition {
+  constructor(){this.started=false;this.stopped=false;recognitions.push(this);}
+  start(){this.started=true;}
+  stop(){this.stopped=true;}
+}
+class MockUtterance { constructor(text){this.text=text;this.rate=1;this.pitch=1;this.volume=1;} }
+const utterances=[];
+const speech={getVoices:()=>[],cancel:()=>{},speak:u=>utterances.push(u)};
+const marketData={
+  generated_at:'2026-12-13T00:00:00Z',as_of:'2026-12-11',exchange_as_of:{NSE:'2026-12-11',BSE:'2026-12-11'},
+  market:{breadth:'BEARISH',advances:10,declines:20,unchanged:2,stocks_covered:32,nse_covered:20,bse_covered:12,technical_stocks_covered:1,nifty:{last:26000,change_pct:-0.5,bias:'BEARISH'},banknifty:{last:59000,change_pct:-0.4,bias:'MIXED'}},
+  stocks:[{exchange:'NSE',symbol:'RELIANCE',close:1500,change_pct:1.2,direction:'BULLISH',rsi14:60,score:3,long:{trigger:1510,stop:1490,target1:1540,target2:1560},bearish:{trigger:1490,stop:1510,target1:1460,target2:1440},support:1480,resistance:1520,setup_strength:67,relative_volume:1.3,atr14:20,reasons:[]}],
+  top_gainers:[{symbol:'RELIANCE',change_pct:1.2,direction:'BULLISH'}],top_losers:[{symbol:'TCS',change_pct:-2.2,direction:'BEARISH'}],
+  bullish:[],bearish:[]
+};
+const context={
+  console,Date,Math,Number,String,Array,Object,RegExp,JSON,Promise,
+  document:{visibilityState:'visible',getElementById,querySelectorAll:()=>[],addEventListener:()=>{}},
+  window:{SpeechRecognition:MockRecognition,addEventListener:()=>{}},
+  SpeechRecognition:MockRecognition,SpeechSynthesisUtterance:MockUtterance,speechSynthesis:speech,
+  fetch:async url=>({ok:true,json:async()=>url.includes('market-data')?marketData:{items:[]}}),
+  setInterval:()=>0,setTimeout:()=>1,clearTimeout:()=>{},
+};
+vm.createContext(context);
+vm.runInContext(match[1],context,{timeout:3000});
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcript}],{isFinal:true})]});
+
+(async()=>{
+  await tick();
+  getElementById('voiceEnable').fire('click');
+  assert.equal(recognitions.length,1,'microphone activation starts wake listener');
+  recognitions[0].onresult(speechResult('Hey IGRIS'));
+  assert.equal(utterances.at(-1).text,'Yes, Boss?','wake phrase gets acknowledgement');
+  utterances.at(-1).onend();
+  assert.equal(recognitions.length,2,'assistant listens for a question after wake acknowledgement');
+  recognitions[1].onresult(speechResult('what is NIFTY trend'));
+  assert.match(utterances.at(-1).text,/BEARISH/,'assistant answers from loaded market data');
+  utterances.at(-1).onend();
+  assert.equal(recognitions.length,3,'assistant returns to wake-word standby after speaking');
+  assert.equal(getElementById('voiceEnable').hidden,true,'microphone remains enabled in standby');
+  console.log('Voice smoke test passed: wake phrase -> acknowledgement -> question -> spoken answer -> wake standby.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
