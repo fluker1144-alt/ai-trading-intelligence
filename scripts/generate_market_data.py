@@ -18,7 +18,7 @@ def get_json(url):
     """Fetch JSON with TejHQ's documented keyless rate limit respected."""
     global LAST_TEJ_CALL
     last_error = None
-    for attempt in range(4):
+    for attempt in range(2):
         try:
             if url.startswith(BASE):
                 wait = 2.1 - (time.monotonic() - LAST_TEJ_CALL)
@@ -29,14 +29,14 @@ def get_json(url):
                 "User-Agent": "IGRIS-Trade-Intelligence/3.0",
                 "Accept": "application/json",
             })
-            with urlopen(req, timeout=30) as response:
+            with urlopen(req, timeout=12) as response:
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             last_error = exc
             if exc.code == 429 and attempt < 1:
                 time.sleep(10.5)
-            elif exc.code >= 500 and attempt < 3:
-                time.sleep((1, 2, 4)[attempt])
+            elif exc.code >= 500 and attempt < 1:
+                time.sleep(2)
             else:
                 raise
         except (URLError, TimeoutError, json.JSONDecodeError) as exc:
@@ -94,8 +94,13 @@ def snapshot_for(exchange):
                 })
             if clean:
                 return day, clean
+        except HTTPError as exc:
+            if exc.code == 404:
+                last_error = exc
+                continue
+            raise RuntimeError(f"{exchange.upper()} snapshot request failed: {exc}") from exc
         except Exception as exc:
-            last_error = exc
+            raise RuntimeError(f"{exchange.upper()} snapshot provider unavailable: {exc}") from exc
         time.sleep(0.15)
     raise RuntimeError(f"No {exchange.upper()} daily snapshot found in the last 8 days: {last_error}")
 
