@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b10">
+<title>IGRIS — Trading Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#11151e;--panel2:#151b26;--line:#252d3b;--muted:#8d98aa;--text:#edf2fa;--red:#ff4d5e;--green:#32d296;--amber:#f0b85b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#21121a 0,transparent 30%),var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border:1px solid #79313d;border-radius:12px;display:grid;place-items:center;color:var(--red);font-weight:900;font-size:20px;box-shadow:0 0 24px #ff4d5e22}.brand h1{font-size:20px;letter-spacing:3px;margin:0}.brand small{color:var(--muted);letter-spacing:1.5px}.topright{display:flex;align-items:center;gap:10px}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--muted);font-size:12px}.status{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:7px}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,.85fr);gap:16px}.maincol,.sidecol{display:grid;gap:16px;align-content:start}.panel{background:linear-gradient(145deg,#141923,#0f131b);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.panel h2{font-size:14px;margin:0;letter-spacing:.5px}.sub{font-size:12px;color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:15px}.metric .label{font-size:11px;color:var(--muted)}.metric strong{display:block;font-size:21px;margin:6px 0 2px}.metric .note{font-size:11px;color:var(--muted)}.notice{border:1px solid #735a2d;background:#211c13;color:#e9c98e;border-radius:12px;padding:11px 13px;font-size:12px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab,.action{background:#171e2a;color:#cbd4e2;border:1px solid var(--line);border-radius:9px;padding:8px 11px}.tab.active{border-color:#a13a48;color:#fff;background:#2a1720}.action.primary{background:#a52f40;border-color:#bd3d50;color:white}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{font-size:11px;color:var(--muted);font-weight:600}td{font-size:12px}.up{color:var(--green)}.down{color:var(--red)}.watchrow{cursor:pointer}.watchrow:hover{background:#ffffff08}.chart{height:180px;width:100%;display:block;background:linear-gradient(180deg,#151b26,#11151e);border-radius:10px}.chartnote{margin-top:8px;color:var(--muted);font-size:11px}.assistant{display:grid;gap:12px}.assistantbox{min-height:140px;background:#0b1018;border:1px solid var(--line);border-radius:12px;padding:13px;color:#cbd4e2;font-size:13px}.assistantbox strong{color:#fff}.askrow{display:flex;gap:8px}.askrow input{min-width:0;flex:1;background:#0b1018;border:1px solid var(--line);border-radius:9px;padding:10px;color:white}.quick{display:flex;flex-wrap:wrap;gap:7px}.quick button{font-size:11px}.featuregrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.feature{border:1px solid var(--line);border-radius:11px;padding:12px;background:#111722}.feature b{display:block;font-size:12px}.feature span{font-size:11px;color:var(--muted)}.footer{color:#657184;font-size:11px;text-align:center;padding:20px}.hidden{display:none!important}@media(max-width:900px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.shell{padding:13px}.top{align-items:flex-start}.topright{flex-direction:column;align-items:flex-end}.metrics{gap:8px}.metric{padding:11px}.metric strong{font-size:18px}.panel{padding:14px}.brand h1{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+ <div class="brand"><div class="mark">I</div><div><h1>IGRIS</h1><small>TRADING INTELLIGENCE</small></div></div>
+ <div class="topright"><span class="pill"><i class="status"></i>SIMULATION MODE</span><span class="pill">INDIA · NSE / BSE</span></div>
+</header>
+<div class="notice" style="margin-bottom:16px"><b>Data status:</b> No live market feed or broker connection is configured yet. All sample figures below are illustrative demo values—not live prices or trading signals. Paper mode only.</div>
+<div class="layout">
+ <main class="maincol">
+  <section class="panel">
+   <div class="panelhead"><h2>MARKET OVERVIEW</h2><span class="sub">Illustrative dashboard · not live</span></div>
+   <div class="metrics">
+    <div class="metric"><span class="label">NIFTY 50</span><strong>—</strong><span class="note">Awaiting data feed</span></div>
+    <div class="metric"><span class="label">SENSEX</span><strong>—</strong><span class="note">Awaiting data feed</span></div>
+    <div class="metric"><span class="label">BANK NIFTY</span><strong>—</strong><span class="note">Awaiting data feed</span></div>
+    <div class="metric"><span class="label">INDIA VIX</span><strong>—</strong><span class="note">Awaiting data feed</span></div>
+   </div>
+  </section>
+  <section class="panel">
+   <div class="panelhead"><h2>WATCHLIST</h2><button class="action" id="addBtn">+ Add symbol</button></div>
+   <div class="tablewrap"><table><thead><tr><th>SYMBOL</th><th>LAST PRICE</th><th>CHANGE</th><th>RSI</th><th>STATUS</th></tr></thead><tbody id="watchBody"><tr><td colspan="5" class="sub">No live quotes. Add symbols to your local watchlist; prices will appear after a market-data provider is configured.</td></tr></tbody></table></div>
+  </section>
+  <section class="panel">
+   <div class="panelhead"><h2>TECHNICAL ANALYSIS WORKSPACE</h2><div class="tabs"><button class="tab active" data-tf="1D">1D</button><button class="tab" data-tf="1W">1W</button><button class="tab" data-tf="1M">1M</button></div></div>
+   <canvas class="chart" id="chart" aria-label="Chart placeholder"></canvas>
+   <div class="chartnote">Chart will render after a verified historical price-data source is connected. Indicators planned: EMA, RSI, MACD, VWAP, ATR.</div>
+  </section>
+  <section class="panel">
+   <div class="panelhead"><h2>IGRIS MODULES</h2><span class="sub">Build roadmap</span></div>
+   <div class="featuregrid">
+    <div class="feature"><b>Market scanner</b><span>Rule-based NSE/BSE scans</span></div><div class="feature"><b>Strategy backtesting</b><span>Historical data required</span></div>
+    <div class="feature"><b>Paper trading</b><span>Virtual orders and P&amp;L ledger</span></div><div class="feature"><b>Alerts &amp; risk</b><span>Price, indicator and risk alerts</span></div>
+    <div class="feature"><b>Trade journal</b><span>Track setups and decisions</span></div><div class="feature"><b>Groww integration</b><span>Pending API credentials and setup</span></div>
+   </div>
+  </section>
+ </main>
+ <aside class="sidecol">
+  <section class="panel assistant">
+   <div class="panelhead"><h2>IGRIS AI ANALYST</h2><span class="pill">LOCAL DEMO</span></div>
+   <div class="assistantbox" id="answer"><strong>Welcome to IGRIS.</strong><br><br>Ask about a market concept, indicator, risk rule, or how to use the terminal. This initial interface does not have a connected AI model or live market data, so it will not invent prices or issue live trade calls.</div>
+   <div class="askrow"><input id="question" placeholder="Ask IGRIS..." aria-label="Ask IGRIS"><button class="action primary" id="askBtn">Ask</button></div>
+   <div class="quick"><button class="tab" data-q="Explain RSI in simple terms">Explain RSI</button><button class="tab" data-q="How does position sizing work?">Position sizing</button><button class="tab" data-q="What data is needed to backtest a strategy?">Backtesting</button></div>
+  </section>
+  <section class="panel">
+   <div class="panelhead"><h2>BROKER CONNECTION</h2><span class="pill">NOT CONNECTED</span></div>
+   <p class="sub">Groww connection is not active. Never paste API keys, passwords, OTPs, or access tokens into this page or commit them to GitHub.</p>
+   <button class="action" disabled>Connect Groww · setup required</button>
+  </section>
+  <section class="panel">
+   <div class="panelhead"><h2>RISK CONTROL</h2></div>
+   <div class="feature"><b>Real-money orders</b><span class="down">Disabled by default</span></div>
+   <p class="sub">Any future broker execution requires secure server-side credentials, explicit authorization, testing, and risk limits. IGRIS does not guarantee returns.</p>
+  </section>
+ </aside>
+</div>
+<div class="footer">IGRIS · Independent Trading Intelligence Platform · Demo shell v0.1</div>
+</div>
+<script>
+const answers=[
+ [/\brsi\b/i,"RSI (Relative Strength Index) measures the speed and size of recent price changes on a 0–100 scale. Traders often watch 70 and 30 as possible overbought/oversold zones, but these are not automatic buy or sell signals. Confirm with trend, price structure and risk controls."],
+ [/position|sizing|risk/i,"Position sizing decides how many shares to trade based on your account size and the amount you are willing to risk. A common framework is: quantity = rupee risk per trade ÷ (entry price − stop-loss price). Include charges, slippage and gap risk; never risk money you cannot afford to lose."],
+ [/backtest|historical/i,"A useful backtest needs clean historical OHLCV data, corporate-action adjustments, entry/exit rules, brokerage and taxes, slippage, and out-of-sample testing. Avoid look-ahead bias and survivorship bias. Report drawdown and risk-adjusted results, not only total return."],
+ [/ema|macd|vwap/i,"EMA gives more weight to recent prices; MACD compares moving averages to study momentum; VWAP is a volume-weighted average price used mainly during the trading session. No indicator predicts the future reliably on its own."],
+ [/groww|broker|connect/i,"Broker integration is not configured yet. It needs the broker's supported API access, a secure backend, server-side secrets, and permission testing. Do not share your password, OTP or API secret in chat or in source code."],
+ [/market|nifty|sensex|price/i,"Live market data is not connected, so IGRIS cannot verify current NIFTY, SENSEX or stock prices yet. The dashboard intentionally shows no fabricated quotes."],
+ [/hello|hi\b/i,"Hello. IGRIS is running in local demo mode. Ask about indicators, risk management, trading-system design or the app modules."]
+];
+function ask(q){const box=document.getElementById('answer');if(!q.trim())return;const hit=answers.find(x=>x[0].test(q));box.innerHTML='<strong>You asked:</strong> '+escapeHtml(q)+'<br><br><strong>IGRIS:</strong> '+(hit?hit[1]:"I can help explain trading concepts and system design, but this demo has no live market feed or connected AI model. I will not invent current prices or provide unsupported trade signals.")+'<br><br><span class="sub">Educational information only—not a personalized recommendation.</span>';}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.getElementById('askBtn').addEventListener('click',()=>ask(document.getElementById('question').value));
+document.getElementById('question').addEventListener('keydown',e=>{if(e.key==='Enter')ask(e.target.value)});
+document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>ask(b.dataset.q)));
+document.querySelectorAll('[data-tf]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tf]').forEach(x=>x.classList.remove('active'));b.classList.add('active')}));
+document.getElementById('addBtn').addEventListener('click',()=>{const s=prompt('Enter NSE/BSE symbol (example: RELIANCE)');if(!s)return;const body=document.getElementById('watchBody');if(body.querySelector('td[colspan]'))body.innerHTML='';const tr=document.createElement('tr');tr.className='watchrow';[s.trim().toUpperCase(),'—','—','—','Waiting for data'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr);});
+const c=document.getElementById('chart'),ctx=c.getContext('2d');function draw(){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.strokeStyle='#293243';ctx.lineWidth=1;for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(0,h*i/5);ctx.lineTo(w,h*i/5);ctx.stroke()}ctx.fillStyle='#8d98aa';ctx.font='12px system-ui';ctx.fillText('Awaiting verified market data',12,24)}new ResizeObserver(draw).observe(c);draw();
+</script>
+</body>
+</html>
