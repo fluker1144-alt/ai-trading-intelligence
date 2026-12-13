@@ -85,7 +85,9 @@ def analyse(symbol, rows):
       "return20d":round(ret20,2),"score":score,"direction":direction,"reasons":reasons,
       "long":{"trigger":entry_long,"stop":long_sl,"target1":round(entry_long+risk*1.5,2),"target2":round(entry_long+risk*2.5,2)},
       "bearish":{"trigger":entry_short,"stop":short_sl,"target1":round(entry_short-risk*1.5,2),"target2":round(entry_short-risk*2.5,2)},
-      "setup_strength":min(85, max(25, 40+abs(score)*9)),\n      "structure":structure,"liquidity_sweep":liquidity_sweep,"support":support,"resistance":resistance,"pivot":pivot,\n      "history":[{"date":x["date"],"close":round(x["close"],2)} for x in rows[-30:]]
+      "setup_strength":min(85, max(25, 40+abs(score)*9)),
+      "structure":structure,"liquidity_sweep":liquidity_sweep,"support":support,"resistance":resistance,"pivot":pivot,
+      "history":[{"date":x["date"],"close":round(x["close"],2)} for x in rows[-30:]]
     }
 def index_chart(ticker):
     try:
