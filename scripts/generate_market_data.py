@@ -143,6 +143,8 @@ def rsi(values, period=14):
     losses = [max(0, -item) for item in changes[-period:]]
     average_gain = sum(gains) / period
     average_loss = sum(losses) / period
+    if average_loss == 0 and average_gain == 0:
+        return 50.0
     if average_loss == 0:
         return 100.0
     return 100 - 100 / (1 + average_gain / average_loss)
