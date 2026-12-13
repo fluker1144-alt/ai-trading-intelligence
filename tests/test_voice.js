@@ -40,7 +40,7 @@ const marketData={
 const context={
   console,Date,Math,Number,String,Array,Object,RegExp,JSON,Promise,
   document:{visibilityState:'visible',getElementById,querySelectorAll:()=>[],addEventListener:()=>{}},
-  window:{SpeechRecognition:MockRecognition,speechSynthesis:speech,addEventListener:()=>{}},
+  window:{SpeechRecognition:MockRecognition,speechSynthesis:speech,localStorage:{getItem:key=>'true',setItem:()=>{}},addEventListener:()=>{}},
   SpeechRecognition:MockRecognition,SpeechSynthesisUtterance:MockUtterance,speechSynthesis:speech,
   fetch:async url=>({ok:true,json:async()=>url.includes('market-data')?marketData:{items:[]}}),
   setInterval:()=>0,setTimeout:()=>1,clearTimeout:()=>{},
@@ -52,8 +52,7 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
 
 (async()=>{
   await tick();
-  getElementById('voiceEnable').fire('click');
-  assert.equal(recognitions.length,1,'microphone activation starts wake listener');
+  assert.equal(recognitions.length,1,'saved voice preference auto-starts wake listener on revisit');
   assert.equal(getElementById('igrisDock').classList.contains('active'),true,'compact red IGRIS orb appears in standby');
   recognitions[0].onresult(speechResult('IGRIS BRO'));
   assert.equal(utterances.at(-1).text,'At your service, Boss. What do you need?','IGRIS BRO wake phrase gets acknowledgement');
@@ -67,5 +66,7 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
   assert.equal(recognitions.length,3,'assistant returns to wake-word standby after speaking');
   assert.equal(getElementById('voiceEnable').hidden,true,'microphone remains enabled in standby');
   assert.equal(getElementById('igrisDock').classList.contains('active'),true,'IGRIS orb returns to standby after answer');
-  console.log('Voice smoke test passed: IGRIS BRO wake phrase -> animated popup -> spoken answer -> standby orb.');
+  getElementById('igrisClose').fire('click');
+  assert.equal(getElementById('voiceEnable').hidden,false,'manual stop returns the enable control');
+  console.log('Voice smoke test passed: saved opt-in auto-start -> IGRIS BRO wake phrase -> animated popup -> spoken answer -> standby orb.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
