@@ -32,7 +32,10 @@ jobs:
           Path("/tmp/igris-frontend.js").write_text(script, encoding="utf-8")
           PY
           node --check /tmp/igris-frontend.js
-          python -m py_compile scripts/generate_market_data.py
+          python - <<'PY'
+          from pathlib import Path
+          compile(Path("scripts/generate_market_data.py").read_text(encoding="utf-8"), "scripts/generate_market_data.py", "exec")
+          PY
       - name: Generate NSE technical intelligence
         run: python scripts/generate_market_data.py
       - name: Fetch India market headlines
