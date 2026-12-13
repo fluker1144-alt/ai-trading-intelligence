@@ -14,7 +14,7 @@ class Element {
     this.id=id; this.value=''; this.textContent=''; this.innerHTML='';
     this.className=''; this.hidden=false; this.disabled=false;
     this.style={}; this.handlers={};
-    const classes=new Set(); this.classList={add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x)};
+    const classes=new Set(); this.classList={add:x=>classes.add(x),remove:x=>classes.delete(x),toggle:(x,force)=>{if(force===undefined)force=!classes.has(x);if(force)classes.add(x);else classes.delete(x);return force},contains:x=>classes.has(x)};
   }
   addEventListener(name, fn) { this.handlers[name]=fn; }
   fire(name, event={}) { if(this.handlers[name]) this.handlers[name](event); }
