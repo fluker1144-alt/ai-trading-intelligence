@@ -10,7 +10,7 @@ from urllib.error import HTTPError, URLError
 
 BASE = "https://api.tejhq.dev"
 LAST_TEJ_CALL = 0.0
-HISTORICAL_SCAN_PER_EXCHANGE = 15
+HISTORICAL_SCAN_PER_EXCHANGE = 5
 SCAN_DAYS = 180
 
 
@@ -33,7 +33,7 @@ def get_json(url):
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             last_error = exc
-            if exc.code == 429 and attempt < 3:
+            if exc.code == 429 and attempt < 1:
                 time.sleep(10.5)
             elif exc.code >= 500 and attempt < 3:
                 time.sleep((1, 2, 4)[attempt])
