@@ -67,6 +67,12 @@ def analyse(symbol, rows):
     elif ret5<0:score-=1
     if relvol>=1.2:score+=1 if ret5>0 else -1;reasons.append("Volume above 20-day average")
     direction="BULLISH" if score>=3 else "BEARISH" if score<=-3 else "MIXED"
+    swing_high=max(highs[-21:-1]);swing_low=min(lows[-21:-1])
+    support=round(min(lows[-20:]),2);resistance=round(max(highs[-20:]),2)
+    prior_high=max(highs[-6:-1]);prior_low=min(lows[-6:-1])
+    liquidity_sweep="BUY-SIDE SWEEP" if last["high"]>prior_high and last["close"]<prior_high else "SELL-SIDE SWEEP" if last["low"]<prior_low and last["close"]>prior_low else "NONE"
+    structure="BULLISH BOS" if last["close"]>swing_high else "BEARISH BOS" if last["close"]<swing_low else "RANGE / NO BREAK"
+    pivot=round((last["high"]+last["low"]+last["close"])/3,2)
     buffer=max(0.0015*last["close"],0.15*atr)
     entry_long=round(last["high"]+buffer,2);entry_short=round(max(0.05,last["low"]-buffer),2)
     risk=max(0.01,1.2*atr)
@@ -79,7 +85,7 @@ def analyse(symbol, rows):
       "return20d":round(ret20,2),"score":score,"direction":direction,"reasons":reasons,
       "long":{"trigger":entry_long,"stop":long_sl,"target1":round(entry_long+risk*1.5,2),"target2":round(entry_long+risk*2.5,2)},
       "bearish":{"trigger":entry_short,"stop":short_sl,"target1":round(entry_short-risk*1.5,2),"target2":round(entry_short-risk*2.5,2)},
-      "setup_strength":min(85, max(25, 40+abs(score)*9))
+      "setup_strength":min(85, max(25, 40+abs(score)*9)),\n      "structure":structure,"liquidity_sweep":liquidity_sweep,"support":support,"resistance":resistance,"pivot":pivot,\n      "history":[{"date":x["date"],"close":round(x["close"],2)} for x in rows[-30:]]
     }
 def index_chart(ticker):
     try:
