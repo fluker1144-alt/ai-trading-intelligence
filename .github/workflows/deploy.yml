@@ -50,17 +50,18 @@ jobs:
               raise SystemExit("market-data.json was not generated")
           data = json.loads(path.read_text(encoding="utf-8"))
           market = data.get("market", {})
-          universe = data.get("universe", [])
-          exchanges = {row.get("exchange") for row in universe}
-          if not {"NSE", "BSE"}.issubset(exchanges):
-              raise SystemExit(f"Missing exchange data: {exchanges}")
-          if len(universe) < 1000:
-              raise SystemExit(f"Unexpectedly small universe: {len(universe)}")
-          if not data.get("stocks"):
-              raise SystemExit("No technical stock scans were generated")
-          if market.get("stocks_covered") != len(universe):
-              raise SystemExit("Universe count does not match snapshot rows")
-          print(f"Validated {len(universe)} NSE+BSE daily records and {len(data['stocks'])} technical scans")
+          nse_count = int(market.get("nse_covered", 0))
+          bse_count = int(market.get("bse_covered", 0))
+          technical = data.get("stocks", [])
+          if nse_count < 500 or bse_count < 500:
+              raise SystemExit(f"Missing or incomplete exchange snapshots: NSE={nse_count}, BSE={bse_count}")
+          if market.get("stocks_covered") != nse_count + bse_count:
+              raise SystemExit("Combined market coverage count is inconsistent")
+          if not technical or market.get("technical_stocks_covered") != len(technical):
+              raise SystemExit("Technical scan is empty or its coverage count is inconsistent")
+          if "universe" in data or any("history" in row for row in technical):
+              raise SystemExit("Public artifact must not contain raw universe or historical OHLCV rows")
+          print(f"Validated NSE={nse_count}, BSE={bse_count}, combined={market['stocks_covered']} and {len(technical)} derived technical scans")
           PY
       - name: Fetch India market headlines
         run: |
