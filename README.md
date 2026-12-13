@@ -7,7 +7,7 @@ IGRIS is a broker-independent Indian-market research dashboard published with Gi
 - Downloads the latest available daily exchange snapshot for NSE and BSE and provides a searchable combined universe.
 - Shows last close, daily percentage change, volume, turnover, exchange and series for instruments present in the latest exchange bhavcopy snapshots.
 - Calculates market breadth across the combined NSE+BSE daily snapshot.
-- Runs a technical scan on the 15 highest-turnover NSE instruments and 15 highest-turnover BSE instruments in each build, subject to available historical OHLCV data.
+- Runs a technical scan on the 5 highest-turnover NSE instruments and 5 highest-turnover BSE instruments in each build, subject to available historical OHLCV data.
 - Calculates EMA 20/50, RSI 14, ATR 14, five- and twenty-session returns, relative volume, support/resistance, breakout triggers, stop levels and risk-based targets.
 - Shows NIFTY 50 and BANK NIFTY trend context when the separate index data source is available.
 - Displays India-market headlines from Google News RSS.
