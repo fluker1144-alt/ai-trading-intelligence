@@ -40,7 +40,7 @@ class MarketEngineTests(unittest.TestCase):
         for side in ("long", "bearish"):
             for level in ("trigger", "stop", "target1", "target2"):
                 self.assertGreater(result[side][level], 0)
-        self.assertGreaterEqual(len(result["history"]), 55)
+        self.assertNotIn("history", result)
 
     def test_snapshot_payload_accepts_envelope(self):
         self.assertEqual(engine.payload_rows({"data": [{"symbol": "ABC"}]}), [{"symbol": "ABC"}])
