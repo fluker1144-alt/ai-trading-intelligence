@@ -33,10 +33,12 @@ def get_json(url):
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             last_error = exc
-            if exc.code == 429:
+            if exc.code == 429 and attempt < 3:
                 time.sleep(10.5)
-            elif attempt < 3:
+            elif exc.code >= 500 and attempt < 3:
                 time.sleep((1, 2, 4)[attempt])
+            else:
+                raise
         except (URLError, TimeoutError, json.JSONDecodeError) as exc:
             last_error = exc
             if attempt < 3:
