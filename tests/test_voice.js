@@ -54,14 +54,15 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
   await tick();
   getElementById('voiceEnable').fire('click');
   assert.equal(recognitions.length,1,'microphone activation starts wake listener');
-  recognitions[0].onresult(speechResult('Hey IGRIS'));
+  recognitions[0].onresult(speechResult('IGRIS BRO'));
   assert.equal(utterances.at(-1).text,'Yes, Boss?','wake phrase gets acknowledgement');
   utterances.at(-1).onend();
   assert.equal(recognitions.length,2,'assistant listens for a question after wake acknowledgement');
   recognitions[1].onresult(speechResult('what is NIFTY trend'));
+  await tick();
   assert.match(utterances.at(-1).text,/BEARISH/,'assistant answers from loaded market data');
   utterances.at(-1).onend();
   assert.equal(recognitions.length,3,'assistant returns to wake-word standby after speaking');
   assert.equal(getElementById('voiceEnable').hidden,true,'microphone remains enabled in standby');
-  console.log('Voice smoke test passed: wake phrase -> acknowledgement -> question -> spoken answer -> wake standby.');
+  console.log('Voice smoke test passed: IGRIS BRO wake phrase -> acknowledgement -> question -> spoken answer -> wake standby.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
