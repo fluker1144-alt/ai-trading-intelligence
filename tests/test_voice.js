@@ -40,7 +40,7 @@ const marketData={
 const context={
   console,Date,Math,Number,String,Array,Object,RegExp,JSON,Promise,
   document:{visibilityState:'visible',getElementById,querySelectorAll:()=>[],addEventListener:()=>{}},
-  window:{SpeechRecognition:MockRecognition,speechSynthesis:speech,localStorage:{getItem:key=>'true',setItem:()=>{}},addEventListener:()=>{}},
+  window:{SpeechRecognition:MockRecognition,speechSynthesis:speech,localStorage:{getItem:key=>'false',setItem:()=>{}},addEventListener:()=>{}},
   SpeechRecognition:MockRecognition,SpeechSynthesisUtterance:MockUtterance,speechSynthesis:speech,
   fetch:async url=>({ok:true,json:async()=>url.includes('market-data')?marketData:{items:[]}}),
   setInterval:()=>0,setTimeout:()=>1,clearTimeout:()=>{},
@@ -52,7 +52,10 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
 
 (async()=>{
   await tick();
-  assert.equal(utterances[0].text,'IGRIS online. Voice output is ready, Boss.','voice output is primed when the saved voice session resumes');
+  assert.equal(utterances.length,0,'page load does not attempt autoplay speech without a user gesture');
+  assert.equal(recognitions.length,0,'microphone waits for explicit user activation');
+  getElementById('voiceEnable').fire('click');
+  assert.equal(utterances[0].text,'IGRIS online. Voice output is ready, Boss.','explicit voice activation primes phone audio');
   utterances[0].onend();
   assert.equal(recognitions.length,1,'saved voice preference auto-starts wake listener after voice priming');
   assert.equal(getElementById('igrisDock').classList.contains('active'),true,'compact red IGRIS orb appears in standby');
@@ -73,5 +76,5 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
   assert.equal(getElementById('igrisDock').classList.contains('active'),true,'IGRIS orb returns to standby after answer');
   getElementById('igrisClose').fire('click');
   assert.equal(getElementById('voiceEnable').hidden,false,'manual stop returns the enable control');
-  console.log('Voice smoke test passed: saved opt-in -> audio priming -> wake phrase -> microphone pause -> spoken answer -> standby orb.');
+  console.log('Voice smoke test passed: user activation -> audio priming -> wake phrase -> microphone pause -> spoken answer -> standby orb.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
