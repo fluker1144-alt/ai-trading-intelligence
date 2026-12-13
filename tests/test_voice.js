@@ -55,7 +55,7 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
   getElementById('voiceEnable').fire('click');
   assert.equal(recognitions.length,1,'microphone activation starts wake listener');
   recognitions[0].onresult(speechResult('IGRIS BRO'));
-  assert.equal(utterances.at(-1).text,'Yes, Boss?','wake phrase gets acknowledgement');
+  assert.equal(utterances.at(-1).text,'At your service, Boss. What do you need?','IGRIS BRO wake phrase gets acknowledgement');
   utterances.at(-1).onend();
   assert.equal(recognitions.length,2,'assistant listens for a question after wake acknowledgement');
   recognitions[1].onresult(speechResult('what is NIFTY trend'));
