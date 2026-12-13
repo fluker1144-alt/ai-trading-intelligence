@@ -18,7 +18,7 @@ class MarketEngineTests(unittest.TestCase):
         self.assertAlmostEqual(engine.ema([1, 2, 3], 3), 2.0)
 
     def test_rsi_flat_and_rising_series(self):
-        self.assertEqual(engine.rsi([10] * 20), 100.0)
+        self.assertEqual(engine.rsi([10] * 20), 50.0)
         self.assertEqual(engine.rsi(list(range(1, 22))), 100.0)
 
     def test_analysis_returns_complete_conditional_levels(self):
