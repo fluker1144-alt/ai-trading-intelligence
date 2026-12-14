@@ -31,6 +31,9 @@ jobs:
           test ! -f market-data.json
           test ! -f daily-news.json
           test ! -f company-news.json
+          test ! -f demo-market-data.json
+          test ! -f demo-news.json
+          test ! -f demo-company-news.json
       - name: Assemble public static site
         run: |
           mkdir -p _site
