@@ -11,17 +11,26 @@ permissions:
   contents: read
 jobs:
   deploy:
-    if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
     runs-on: ubuntu-latest
     steps:
+      - id: check
+        name: Check deployment credentials
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then echo "configured=true" >> "$GITHUB_OUTPUT"; else echo "configured=false" >> "$GITHUB_OUTPUT"; echo "Cloudflare credentials are not configured; Worker deployment skipped."; fi
       - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
       - uses: cloudflare/wrangler-action@v3
+        if: steps.check.outputs.configured == 'true'
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
           workingDirectory: backend
       - name: Configure provider keys
+        if: steps.check.outputs.configured == 'true'
         env:
           PERSONAL_KEY: ${{ secrets.INDIANAPI_PERSONAL_KEY }}
           PUBLIC_KEY: ${{ secrets.INDIANAPI_PUBLIC_KEY }}
