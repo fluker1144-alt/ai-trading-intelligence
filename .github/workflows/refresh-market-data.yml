@@ -29,15 +29,21 @@ jobs:
           git add public-data/market-snapshot.json
           git commit -m "Refresh free daily market snapshot" || echo "No snapshot changes"
           git push
-      - name: Assemble and deploy updated dashboard
+      - name: Assemble dashboard
         run: |
           mkdir -p _site
           cp index.html api-config.js _site/
-          mkdir -p _site/public-data
           cp public-data/market-snapshot.json _site/market-snapshot.json
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
-      - name: Publish GitHub Pages
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: refresh
+    steps:
+      - id: deployment
         uses: actions/deploy-pages@v4
