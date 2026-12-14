@@ -157,7 +157,7 @@ export default {
       const key=exchange+":"+symbol;
       const row={
         symbol,name:x.company_name||x.company||x.name||symbol,exchange,
-        close:num(x.price??x.ltp??x.close),change_pct:num(x.percent_change??x.percent_change??x.day_change_percent??x.change_percent)??0,
+        close:num(x.price??x.ltp??x.close),change_pct:num(x.percent_change??x.day_change_percent??x.change_percent)??0,
         volume:num(x.volume)||0,turnover:num(x.turnover)||0,date:x.date||x.time||x.timestamp||"",
         overall_rating:x.overall_rating||"",short_term_trends:x.short_term_trends||x.short_term_trend||"",
         long_term_trends:x.long_term_trends||x.long_term_trend||"",series:x.series||""
