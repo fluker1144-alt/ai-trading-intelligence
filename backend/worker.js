@@ -76,11 +76,12 @@ export default {
   const url=new URL(request.url);
   const origin=request.headers.get("Origin")||ORIGIN;
   const allowed=(origin===ORIGIN||origin==="http://localhost:8788"||origin===env.EXTRA_ALLOWED_ORIGIN);
-  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{"access-control-allow-origin":allowed?origin:"null","access-control-allow-methods":"GET, OPTIONS","access-control-allow-headers":"content-type","vary":"Origin"}});
+  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{"access-control-allow-origin":allowed?origin:"null","access-control-allow-methods":"GET, OPTIONS","access-control-allow-headers":"content-type, authorization","vary":"Origin"}});
   if(!allowed)return response({error:"Origin not allowed"},403,"null");
   if(url.pathname==="/health")return response({service:"IGRIS market API",personalEnabled:!!env.INDIANAPI_PERSONAL_KEY,publicEnabled:env.PUBLIC_DISPLAY_APPROVED==="true"&&!!env.INDIANAPI_PUBLIC_KEY,publicApprovalRequired:true,provider:"Indian API"},200,origin);
   if(!url.pathname.startsWith("/api/"))return response({error:"Not found"},404,origin);
   const access=modeKey(url,env);
+  if(access.mode==="personal"&&(!env.PERSONAL_ACCESS_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.PERSONAL_ACCESS_TOKEN))return response({error:"Personal mode requires your private IGRIS access token.",code:"PERSONAL_AUTH_REQUIRED"},401,origin);
   if(!access.enabled)return response({error:access.mode==="public"?"Public market data is disabled until the provider confirms public display rights and the public key is configured.":"Personal market-data key is not configured on the server.",code:"DATA_ACCESS_NOT_CONFIGURED",mode:access.mode},503,origin);
   try {
    if(url.pathname==="/api/market"){
@@ -90,10 +91,10 @@ export default {
     const candidates=[...gainers.slice(0,5).map(x=>({...x,_exchange:String(x.exchange_type||"NSE").toUpperCase().includes("BSE")?"BSE":"NSE"})),...losers.slice(0,5).map(x=>({...x,_exchange:String(x.exchange_type||"NSE").toUpperCase().includes("BSE")?"BSE":"NSE"}))];
     const setups=[];
     for(const row of candidates.slice(0,Number(env.MAX_TECHNICAL_SCAN||10))){
-      const symbol=String(row.ticker_id||row.ticker||row.ric||row.company_name||"");
+      const symbol=String(row.ric||row.ticker||row.ticker_id||row.company_name||"");
       if(!symbol)continue;
       try{
-       const h=await provider("/historical_data?stock_name="+encodeURIComponent(symbol)+"&period=1yr&filter=price",access.key);
+       const h=await provider("/historical_data?stock_name="+encodeURIComponent(row.company_name||row.company||symbol)+"&symbol="+encodeURIComponent(symbol)+"&period=1yr&filter=price",access.key);
        const signal=analyze(row,h,row._exchange);
        if(signal)setups.push(signal);
       }catch(e){/* one missing history series must not break the entire market response */}
