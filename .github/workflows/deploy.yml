@@ -27,8 +27,8 @@ jobs:
               raise SystemExit("IGRIS_API_BASE must be an HTTPS Cloudflare Worker URL.")
           config = Path("api-config.js")
           if value:
-              config.write_text("// Generated from the IGRIS_API_BASE repository variable.\nwindow.IGRIS_API_BASE = " + repr(value) + ";\n", encoding="utf-8")
-          print("Market API URL configured." if value else "IGRIS_API_BASE is not set; dashboard will safely report that live data is unavailable.")
+              config.write_text("// Generated from the IGRIS_API_BASE repository variable.\\nwindow.IGRIS_API_BASE = " + repr(value) + ";\\n", encoding="utf-8")
+          print("Market API URL configured." if value else "IGRIS_API_BASE is not set; static EOD mode will be used when a snapshot exists.")
           PY
       - name: Validate frontend JavaScript
         run: |
@@ -52,7 +52,8 @@ jobs:
       - name: Assemble public static site
         run: |
           mkdir -p _site
-          cp index.html api-config.js _site/\n          if [ -f public-data/market-snapshot.json ]; then cp public-data/market-snapshot.json _site/market-snapshot.json; fi
+          cp index.html api-config.js _site/
+          if [ -f public-data/market-snapshot.json ]; then cp public-data/market-snapshot.json _site/market-snapshot.json; fi
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         with:
