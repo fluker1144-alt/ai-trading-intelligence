@@ -72,6 +72,10 @@ jobs:
             echo "Snapshot is unchanged; publishing the validated snapshot anyway."
           else
             git commit -m "Refresh free daily market snapshot"
+            # Other IGRIS fixes may land while market data is downloading.
+            # Rebase the snapshot commit on the latest main before pushing.
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
 
