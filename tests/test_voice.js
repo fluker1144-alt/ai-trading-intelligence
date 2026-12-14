@@ -33,9 +33,9 @@ const speech={getVoices:()=>[],cancel:()=>{},resume:()=>{},speak:u=>utterances.p
 const marketData={
   generated_at:'2026-12-13T00:00:00Z',as_of:'2026-12-11',exchange_as_of:{NSE:'2026-12-11',BSE:'2026-12-11'},
   market:{breadth:'BEARISH',advances:10,declines:20,unchanged:2,stocks_covered:32,nse_covered:20,bse_covered:12,technical_stocks_covered:1,nifty:{last:26000,change_pct:-0.5,bias:'BEARISH'},banknifty:{last:59000,change_pct:-0.4,bias:'MIXED'}},
-  stocks:[{exchange:'NSE',symbol:'RELIANCE',close:1500,change_pct:1.2,direction:'BULLISH',rsi14:60,score:3,long:{trigger:1510,stop:1490,target1:1540,target2:1560},bearish:{trigger:1490,stop:1510,target1:1460,target2:1440},support:1480,resistance:1520,setup_strength:67,relative_volume:1.3,atr14:20,reasons:[]}],
+  stocks:[{exchange:'NSE',symbol:'RELIANCE',close:1500,change_pct:1.2,direction:'BULLISH',rsi14:60,score:3,long:{trigger:1510,stop:1490,target1:1540,target2:1560},bearish:{trigger:1490,stop:1510,target1:1460,target2:1440},support:1480,resistance:1520,setup_strength:67,relative_volume:1.3,atr14:20,reasons:[]},{exchange:'NSE',symbol:'TCS',close:3500,change_pct:-2.2,direction:'BEARISH',rsi14:35,score:-4,long:{trigger:3550,stop:3480,target1:3600,target2:3650},bearish:{trigger:3450,stop:3510,target1:3360,target2:3275},support:3400,resistance:3600,setup_strength:76,relative_volume:1.4,atr14:50,reasons:[]},{exchange:'BSE',symbol:'INFY',close:1600,change_pct:0.1,direction:'MIXED',score:0,long:{trigger:1610,stop:1590,target1:1640,target2:1660},bearish:{trigger:1590,stop:1610,target1:1560,target2:1540}}],
   top_gainers:[{symbol:'RELIANCE',change_pct:1.2,direction:'BULLISH'}],top_losers:[{symbol:'TCS',change_pct:-2.2,direction:'BEARISH'}],
-  bullish:[],bearish:[]
+  bullish:[{exchange:'NSE',symbol:'RELIANCE',close:1500,change_pct:1.2,direction:'BULLISH',score:3,date:'2026-12-11',long:{trigger:1510,stop:1490,target1:1540,target2:1560}}],bearish:[{exchange:'NSE',symbol:'TCS',close:3500,change_pct:-2.2,direction:'BEARISH',score:-4,date:'2026-12-11',bearish:{trigger:3450,stop:3510,target1:3360,target2:3275}}]
 };
 const context={
   console,Date,Math,Number,String,Array,Object,RegExp,JSON,Promise,
@@ -52,6 +52,9 @@ const speechResult=transcript=>({resultIndex:0,results:[Object.assign([{transcri
 
 (async()=>{
   await tick();
+  assert.match(getElementById('signalGrid').innerHTML,/BUY/,'combined setup list shows BUY candidates');
+  assert.match(getElementById('signalGrid').innerHTML,/SELL/,'combined setup list shows SELL candidates');
+  assert.doesNotMatch(getElementById('signalGrid').innerHTML,/INFY|MIXED/,'mixed signals are excluded');
   assert.equal(utterances.length,0,'page load does not attempt autoplay speech without a user gesture');
   assert.equal(recognitions.length,0,'microphone waits for explicit user activation');
   getElementById('voiceEnable').fire('click');
