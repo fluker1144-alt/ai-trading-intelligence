@@ -25,7 +25,9 @@ jobs:
         env:
           PERSONAL_KEY: ${{ secrets.INDIANAPI_PERSONAL_KEY }}
           PUBLIC_KEY: ${{ secrets.INDIANAPI_PUBLIC_KEY }}
+          PERSONAL_TOKEN: ${{ secrets.IGRIS_PERSONAL_ACCESS_TOKEN }}
         run: |
           cd backend
           if [ -n "$PERSONAL_KEY" ]; then printf '%s' "$PERSONAL_KEY" | npx wrangler secret put INDIANAPI_PERSONAL_KEY; fi
           if [ -n "$PUBLIC_KEY" ]; then printf '%s' "$PUBLIC_KEY" | npx wrangler secret put INDIANAPI_PUBLIC_KEY; fi
+          if [ -n "$PERSONAL_TOKEN" ]; then printf '%s' "$PERSONAL_TOKEN" | npx wrangler secret put PERSONAL_ACCESS_TOKEN; fi
