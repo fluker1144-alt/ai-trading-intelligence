@@ -8,6 +8,7 @@ import math
 import os
 import time
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yfinance as yf
@@ -17,10 +18,10 @@ HINDUNILVR BAJFINANCE MARUTI SUNPHARMA TATAMOTORS TATASTEEL WIPRO HCLTECH
 ASIANPAINT TITAN ULTRACEMCO NTPC POWERGRID ONGC COALINDIA JSWSTEEL ADANIENT
 ADANIPORTS M&M BAJAJFINSV INDUSINDBK TECHM DRREDDY CIPLA EICHERMOT GRASIM
 NESTLEIND DIVISLAB APOLLOHOSP HEROMOTOCO TATACONSUM BPCL IOC SBILIFE HDFCLIFE
-TRENT BEL HAL IRCTC ZOMATO JIOFIN DLF GODREJCP PIDILITIND CANBK PNB UNIONBANK
-BANKBARODA IDFCFIRSTB FEDERALBNK BHEL RVNL IRFC PFC RECLTD NHPC SJVN
+TRENT BEL HAL IRCTC ETERNAL JIOFIN DLF GODREJCP PIDILITIND CANBK PNB UNIONBANK
+BANKBARODA IDFCFIRSTB FEDERALBNK BHEL RVNL IRFC PFC RECLTD NHPC SJVN TMPV
 """.split()
-BSE = ["SENSEX", "BANK", "HINDPETRO", "VEDL", "SUZLON", "YESBANK", "IDEA",
+BSE = ["HINDPETRO", "VEDL", "SUZLON", "YESBANK", "IDEA",
        "RPOWER", "UCOBANK", "CENTRALBK"]
 SYMBOLS = [s + ".NS" for s in NSE] + [s + ".BO" for s in BSE] + ["^NSEI", "^NSEBANK"]
 
@@ -67,6 +68,13 @@ def download_data(symbols):
                             frame = raw.copy()
                         if "Close" in frame.columns:
                             frame = frame.dropna(subset=["Close"])
+                            # Do not label an in-progress Indian trading session as end-of-day.
+                            # Before 16:00 IST, discard today's unfinished daily candle if present.
+                            local_now = datetime.now(ZoneInfo("Asia/Kolkata"))
+                            if local_now.hour < 16 and not frame.empty:
+                                last_day = frame.index[-1].date()
+                                if last_day >= local_now.date():
+                                    frame = frame.iloc[:-1]
                             if not frame.empty:
                                 frames[symbol] = frame
                     except (KeyError, ValueError, TypeError):
