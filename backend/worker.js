@@ -44,6 +44,11 @@ function analyze(row, history, exchange) {
   const stop=isBuy?entry-risk:entry+risk;
   const target1=isBuy?entry+risk:entry-risk;
   const target2=isBuy?entry+2*risk:entry-2*risk;
+  // Estimated support/resistance bands from recent daily closes only.
+  // These are not order-book levels or evidence of institutional orders.
+  const zoneWidth=Math.max((hi-lo)*0.12,last*0.003);
+  const demand={low:Number(lo.toFixed(2)),high:Number((lo+zoneWidth).toFixed(2))};
+  const supply={low:Number((hi-zoneWidth).toFixed(2)),high:Number(hi.toFixed(2))};
   const symbol=String(row.ticker_id||row.ticker||row.ric||"").replace(/\.(NS|BO)$/i,"");
   return {
     symbol, name:row.company_name||row.company||symbol, exchange,
@@ -55,6 +60,12 @@ function analyze(row, history, exchange) {
     long:isBuy?{trigger:entry,stop,target1,target2}:null,
     bearish:isSell?{trigger:entry,stop,target1,target2}:null,
     indicators:{sma50:Number(s50.toFixed(2)),sma200:Number(s200.toFixed(2)),rsi14:Number(strength.toFixed(1)),breakout:isBuy?"20-session closing high":"20-session closing low"},
+    structure:{
+      demand,supply,
+      structure:isBuy?"Close above prior 20-session closing range": "Close below prior 20-session closing range",
+      basis:"20-session daily closing prices",
+      liquidity_sweep:"unavailable; provider OHLC data required"
+    },
     source:"Indian API historical price series"
   };
 }
