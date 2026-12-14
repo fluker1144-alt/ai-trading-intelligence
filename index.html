@@ -148,7 +148,17 @@ function topList(id,arr){
 
 async function apiFetch(path){
  const base=String(window.IGRIS_API_BASE||'').replace(/\/$/,'');
- if(!base)throw new Error('Market API URL is not configured. Deploy the Cloudflare Worker and set IGRIS_API_BASE in api-config.js.');
+ // Free GitHub Pages mode: scheduled workflow publishes a dated EOD snapshot.
+ if(!base){
+  if(path==='/api/market'){
+   const response=await fetch('./market-snapshot.json?ts='+Date.now(),{cache:'no-store'});
+   if(!response.ok)throw new Error('Free daily market snapshot is not published yet. Check the scheduled data workflow.');
+   const data=await response.json();
+   if(!data.stocks?.length)throw new Error('The latest daily snapshot contains no verified market rows.');
+   return data;
+  }
+  throw new Error('This free build provides end-of-day market data. Live intraday quotes and verified news require a separate licensed provider.');
+ }
  const mode=$('dataMode')?.value||'public';
  const headers={};
  if(mode==='personal'){
