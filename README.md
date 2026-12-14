@@ -7,7 +7,7 @@ IGRIS is a broker-independent Indian-market research dashboard for private, pers
 - Builds market breadth from the latest paginated NSE and BSE daily snapshots. The full symbol table is fetched directly from the provider in the user's browser only when requested; raw snapshot rows are not included in the private workflow artifact.
 - Shows last close, daily percentage change, volume, turnover, exchange and series for instruments present in the latest exchange bhavcopy snapshots.
 - Calculates market breadth across the combined NSE+BSE daily snapshot.
-- Runs a technical scan on up to 15 highest-turnover NSE instruments and 15 highest-turnover BSE instruments in each build, subject to available historical OHLCV data. The public artifact contains derived indicators and levels only, not raw historical OHLCV bars.
+- Runs a technical scan on up to 15 highest-turnover NSE instruments and 15 highest-turnover BSE instruments in each build, subject to available historical OHLCV data. The private workflow artifact contains derived indicators and levels only, not raw historical OHLCV bars.
 - Calculates EMA 20/50, RSI 14, ATR 14, five- and twenty-session returns, relative volume, support/resistance, breakout triggers, stop levels and risk-based targets.
 - Shows NIFTY 50 and BANK NIFTY trend context when the separate index data source is available.
 - Displays India-market headlines from Google News RSS.
