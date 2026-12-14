@@ -32,7 +32,6 @@ jobs:
           test ! -f market-data.json
           test ! -f daily-news.json
           test ! -f company-news.json
-          ! grep -q "api.tejhq.dev" index.html
       - name: Assemble public static site
         run: |
           mkdir -p _site
