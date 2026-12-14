@@ -34,7 +34,7 @@ for sym in symbols:
         pct=(last/prev-1)*100 if prev else 0
         exch="NSE" if sym.endswith(".NS") else "BSE"
         code=sym.rsplit(".",1)[0]
-        row={"symbol":code,"name":code,"exchange":exch,"close":round2(last),"change_pct":round2(pct),"date":str(frame.index[-1].date()),"volume":int(frame["Volume"].iloc[-1] or 0)}
+        row={"symbol":code,"name":code,"exchange":exch,"close":round2(last),"change_pct":round2(pct),"date":str(frame.index[-1].date()),"volume":int(float(frame["Volume"].iloc[-1])) if math.isfinite(float(frame["Volume"].iloc[-1])) else 0}
         stocks.append(row)
         s50=sum(closes[-50:])/50
         s200=sum(closes[-200:])/200 if len(closes)>=200 else None
