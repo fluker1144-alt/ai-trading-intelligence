@@ -27,7 +27,7 @@ jobs:
               raise SystemExit("IGRIS_API_BASE must be an HTTPS Cloudflare Worker URL.")
           config = Path("api-config.js")
           if value:
-              config.write_text("// Generated from the IGRIS_API_BASE repository variable.\\nwindow.IGRIS_API_BASE = " + repr(value) + ";\\n", encoding="utf-8")
+              config.write_text("// Generated from the IGRIS_API_BASE repository variable.\nwindow.IGRIS_API_BASE = " + repr(value) + ";\n", encoding="utf-8")
           print("Market API URL configured." if value else "IGRIS_API_BASE is not set; static EOD mode will be used when a snapshot exists.")
           PY
       - name: Validate frontend JavaScript
