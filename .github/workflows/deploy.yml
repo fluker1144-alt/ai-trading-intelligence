@@ -1,134 +1,52 @@
-name: Build private IGRIS market intelligence
-
+name: Deploy public IGRIS demo
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "0 13 * * 1-5"
-    - cron: "0 16 * * 1-5"
   workflow_dispatch:
-
 permissions:
   contents: read
-
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Validate frontend JavaScript and Python syntax
+      - uses: actions/checkout@v4
+      - name: Validate frontend JavaScript
         run: |
           python - <<'PY'
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
           script = html.split("<script>", 1)[1].split("</script>", 1)[0]
-          Path("/tmp/igris-frontend.js").write_text(script, encoding="utf-8")
+          Path("/tmp/igris.js").write_text(script, encoding="utf-8")
           PY
-          node --check /tmp/igris-frontend.js
-          python - <<'PY'
-          from pathlib import Path
-          compile(Path("scripts/generate_market_data.py").read_text(encoding="utf-8"), "scripts/generate_market_data.py", "exec")
-          PY
-      - name: Run offline market-engine tests
-        run: python -B -m unittest discover -s tests -v
-      - name: Run browser voice interaction smoke test
-        run: node tests/test_voice.js
-      - name: Generate NSE technical intelligence
-        run: python scripts/generate_market_data.py
-      - name: Validate complete NSE and BSE market snapshots
+          node --check /tmp/igris.js
+          python -m json.tool demo-market-data.json >/dev/null
+          python -m json.tool demo-news.json >/dev/null
+          python -m json.tool demo-company-news.json >/dev/null
+      - name: Ensure public bundle contains no restricted market datasets
         run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          path = Path("market-data.json")
-          if not path.exists():
-              raise SystemExit("market-data.json was not generated")
-          data = json.loads(path.read_text(encoding="utf-8"))
-          market = data.get("market", {})
-          nse_count = int(market.get("nse_covered", 0))
-          bse_count = int(market.get("bse_covered", 0))
-          technical = data.get("stocks", [])
-          if nse_count < 500 or bse_count < 500:
-              raise SystemExit(f"Missing or incomplete exchange snapshots: NSE={nse_count}, BSE={bse_count}")
-          if market.get("stocks_covered") != nse_count + bse_count:
-              raise SystemExit("Combined market coverage count is inconsistent")
-          if not technical or market.get("technical_stocks_covered") != len(technical):
-              raise SystemExit("Technical scan is empty or its coverage count is inconsistent")
-          if "universe" in data or any("history" in row for row in technical):
-              raise SystemExit("Private bundle must not contain raw universe or historical OHLCV rows")
-          print(f"Validated NSE={nse_count}, BSE={bse_count}, combined={market['stocks_covered']} and {len(technical)} derived technical scans")
-          PY
-      - name: Fetch India market headlines
+          test ! -f market-data.json
+          test ! -f daily-news.json
+          test ! -f company-news.json
+          ! grep -q "api.tejhq.dev" index.html
+      - name: Assemble public static site
         run: |
-          python - <<'PY'
-          import json, urllib.request, xml.etree.ElementTree as ET
-          from datetime import datetime, timezone
-          url = "https://news.google.com/rss/search?q=Indian+stock+market+NSE+BSE+Nifty+Sensex&hl=en-IN&gl=IN&ceid=IN:en"
-          result = {"updated_at": datetime.now(timezone.utc).isoformat(), "source": "Google News RSS", "items": []}
-          try:
-              req = urllib.request.Request(url, headers={"User-Agent": "IGRIS-free-market-news/1.0"})
-              root = ET.fromstring(urllib.request.urlopen(req, timeout=20).read())
-              for item in root.findall("./channel/item")[:20]:
-                  result["items"].append({"title": item.findtext("title", ""), "link": item.findtext("link", ""), "pubDate": item.findtext("pubDate", "")})
-          except Exception as exc:
-              result["error"] = str(exc)
-          with open("daily-news.json", "w", encoding="utf-8") as f:
-              json.dump(result, f, ensure_ascii=False)
-          print("Prepared", len(result["items"]), "headlines")
-          PY
-      - name: Fetch company-specific stock news and assess headline tone
-        run: |
-          python - <<'PY'
-          import json, re, time, urllib.request, urllib.parse, xml.etree.ElementTree as ET
-          from datetime import datetime, timezone
-          from pathlib import Path
-
-          market = json.loads(Path("market-data.json").read_text(encoding="utf-8"))
-          candidates = []
-          seen = set()
-          for group in (market.get("bullish", []), market.get("bearish", []), market.get("top_gainers", []), market.get("stocks", [])):
-              for row in group:
-                  symbol = str(row.get("symbol", "")).strip().upper()
-                  if symbol and symbol not in seen:
-                      seen.add(symbol)
-                      candidates.append({"symbol": symbol, "name": str(row.get("name") or row.get("company") or "")})
-                  if len(candidates) >= 18:
-                      break
-              if len(candidates) >= 18:
-                  break
-
-          positive = re.compile(r"\b(profit|profits|order win|wins order|contract|approval|growth|beats|upgrade|buyback|dividend|expansion|acquisition|revenue|margin|launches|investment|record high|strong results)\b", re.I)
-          negative = re.compile(r"\b(loss|losses|probe|penalty|fraud|downgrade|weak|debt|default|warning|crash|cuts|cut outlook|ban|lawsuit|investigation|misses estimates|decline|falling profit)\b", re.I)
-          result = {"updated_at": datetime.now(timezone.utc).isoformat(), "source": "Google News RSS", "stocks": {}}
-          for index, company in enumerate(candidates):
-              symbol = company["symbol"]
-              query = f'"{symbol}" stock company India NSE BSE'
-              url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": query, "hl": "en-IN", "gl": "IN", "ceid": "IN:en"})
-              record = {"name": company["name"], "items": []}
-              try:
-                  req = urllib.request.Request(url, headers={"User-Agent": "IGRIS-free-company-news/1.0"})
-                  root = ET.fromstring(urllib.request.urlopen(req, timeout=9).read())
-                  for item in root.findall("./channel/item")[:6]:
-                      title = item.findtext("title", "")
-                      pos, neg = bool(positive.search(title)), bool(negative.search(title))
-                      impact = "POSITIVE" if pos and not neg else "NEGATIVE" if neg and not pos else "NEUTRAL"
-                      record["items"].append({"title": title, "link": item.findtext("link", ""), "pubDate": item.findtext("pubDate", ""), "impact": impact})
-              except Exception as exc:
-                  record["error"] = str(exc)[:180]
-              result["stocks"][symbol] = record
-              time.sleep(0.25)
-          Path("company-news.json").write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-          print("Prepared company news for", len(result["stocks"]), "stocks")
-          PY
-      - name: Assemble private dashboard bundle
-        run: |
-          mkdir -p private-bundle
-          cp index.html market-data.json daily-news.json company-news.json private-bundle/
-      - name: Store private dashboard bundle as a workflow artifact
-        uses: actions/upload-artifact@v4
+          mkdir -p _site
+          cp index.html demo-market-data.json demo-news.json demo-company-news.json _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: igris-private-dashboard-${{ github.run_number }}
-          path: ./private-bundle/
-          retention-days: 30
-          if-no-files-found: error
+          path: _site
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
