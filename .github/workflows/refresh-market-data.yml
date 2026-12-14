@@ -1,0 +1,31 @@
+name: Refresh free daily market snapshot
+on:
+  schedule:
+    - cron: "30 12 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: market-data
+  cancel-in-progress: true
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install free data client
+        run: pip install yfinance pandas
+      - name: Build verified end-of-day snapshot
+        run: python scripts/build_market_snapshot.py
+      - name: Commit snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public-data/market-snapshot.json
+          git commit -m "Refresh free daily market snapshot" || echo "No snapshot changes"
+          git push
