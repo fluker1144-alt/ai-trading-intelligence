@@ -10,7 +10,7 @@ from urllib.error import HTTPError, URLError
 
 BASE = "https://api.tejhq.dev"
 LAST_TEJ_CALL = 0.0
-HISTORICAL_SCAN_PER_EXCHANGE = 5
+HISTORICAL_SCAN_PER_EXCHANGE = 15
 SCAN_DAYS = 180
 
 
