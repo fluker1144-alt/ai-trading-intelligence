@@ -83,10 +83,54 @@ jobs:
               json.dump(result, f, ensure_ascii=False)
           print("Prepared", len(result["items"]), "headlines")
           PY
+      - name: Fetch company-specific stock news and assess headline tone
+        run: |
+          python - <<'PY'
+          import json, re, time, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          market = json.loads(Path("market-data.json").read_text(encoding="utf-8"))
+          candidates = []
+          seen = set()
+          for group in (market.get("bullish", []), market.get("bearish", []), market.get("top_gainers", []), market.get("stocks", [])):
+              for row in group:
+                  symbol = str(row.get("symbol", "")).strip().upper()
+                  if symbol and symbol not in seen:
+                      seen.add(symbol)
+                      candidates.append({"symbol": symbol, "name": str(row.get("name") or row.get("company") or "")})
+                  if len(candidates) >= 18:
+                      break
+              if len(candidates) >= 18:
+                  break
+
+          positive = re.compile(r"\b(profit|profits|order win|wins order|contract|approval|growth|beats|upgrade|buyback|dividend|expansion|acquisition|revenue|margin|launches|investment|record high|strong results)\b", re.I)
+          negative = re.compile(r"\b(loss|losses|probe|penalty|fraud|downgrade|weak|debt|default|warning|crash|cuts|cut outlook|ban|lawsuit|investigation|misses estimates|decline|falling profit)\b", re.I)
+          result = {"updated_at": datetime.now(timezone.utc).isoformat(), "source": "Google News RSS", "stocks": {}}
+          for index, company in enumerate(candidates):
+              symbol = company["symbol"]
+              query = f'"{symbol}" stock company India NSE BSE'
+              url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": query, "hl": "en-IN", "gl": "IN", "ceid": "IN:en"})
+              record = {"name": company["name"], "items": []}
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "IGRIS-free-company-news/1.0"})
+                  root = ET.fromstring(urllib.request.urlopen(req, timeout=9).read())
+                  for item in root.findall("./channel/item")[:6]:
+                      title = item.findtext("title", "")
+                      pos, neg = bool(positive.search(title)), bool(negative.search(title))
+                      impact = "POSITIVE" if pos and not neg else "NEGATIVE" if neg and not pos else "NEUTRAL"
+                      record["items"].append({"title": title, "link": item.findtext("link", ""), "pubDate": item.findtext("pubDate", ""), "impact": impact})
+              except Exception as exc:
+                  record["error"] = str(exc)[:180]
+              result["stocks"][symbol] = record
+              time.sleep(0.25)
+          Path("company-news.json").write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+          print("Prepared company news for", len(result["stocks"]), "stocks")
+          PY
       - name: Assemble public website artifact
         run: |
           mkdir -p public
-          cp index.html market-data.json daily-news.json public/
+          cp index.html market-data.json daily-news.json company-news.json public/
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
