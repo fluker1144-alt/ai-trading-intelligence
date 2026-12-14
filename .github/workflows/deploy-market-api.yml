@@ -13,17 +13,23 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - id: check
-        name: Check deployment credentials
+      - name: Validate required deployment secrets
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PERSONAL_KEY: ${{ secrets.INDIANAPI_PERSONAL_KEY }}
+          PERSONAL_TOKEN: ${{ secrets.IGRIS_PERSONAL_ACCESS_TOKEN }}
         run: |
-          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then echo "configured=true" >> "$GITHUB_OUTPUT"; else echo "configured=false" >> "$GITHUB_OUTPUT"; echo "Cloudflare credentials are not configured; Worker deployment skipped."; fi
+          missing=0
+          for item in CF_TOKEN CF_ACCOUNT PERSONAL_KEY PERSONAL_TOKEN; do
+            if [ -z "${!item}" ]; then echo "::error::Missing GitHub Actions secret: $item (map this to the documented secret name in repository Settings)."; missing=1; fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Add CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, INDIANAPI_PERSONAL_KEY, and IGRIS_PERSONAL_ACCESS_TOKEN, then rerun this workflow."
+            exit 1
+          fi
       - uses: actions/checkout@v5
-        if: steps.check.outputs.configured == 'true'
       - uses: cloudflare/wrangler-action@v3
-        if: steps.check.outputs.configured == 'true'
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -33,12 +39,10 @@ jobs:
         if: steps.check.outputs.configured == 'true'
         env:
           PERSONAL_KEY: ${{ secrets.INDIANAPI_PERSONAL_KEY }}
-          PUBLIC_KEY: ${{ secrets.INDIANAPI_PUBLIC_KEY }}
           PERSONAL_TOKEN: ${{ secrets.IGRIS_PERSONAL_ACCESS_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           cd backend
           if [ -n "$PERSONAL_KEY" ]; then printf '%s' "$PERSONAL_KEY" | npx --yes wrangler@4 secret put INDIANAPI_PERSONAL_KEY; fi
-          if [ -n "$PUBLIC_KEY" ]; then printf '%s' "$PUBLIC_KEY" | npx --yes wrangler@4 secret put INDIANAPI_PUBLIC_KEY; fi
           if [ -n "$PERSONAL_TOKEN" ]; then printf '%s' "$PERSONAL_TOKEN" | npx --yes wrangler@4 secret put PERSONAL_ACCESS_TOKEN; fi
