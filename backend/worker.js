@@ -49,6 +49,11 @@ function analyze(row, history, exchange) {
   const zoneWidth=Math.max((hi-lo)*0.12,last*0.003);
   const demand={low:Number(lo.toFixed(2)),high:Number((lo+zoneWidth).toFixed(2))};
   const supply={low:Number((hi-zoneWidth).toFixed(2)),high:Number(hi.toFixed(2))};
+  const sessionHigh=num(row.high),sessionLow=num(row.low),livePrice=num(row.price);
+  let liquiditySweep="unavailable; provider OHLC fields missing";
+  if(sessionHigh!==null&&livePrice!==null&&sessionHigh>hi&&livePrice<hi)liquiditySweep="possible upper sweep; current price returned below prior closing-range high";
+  else if(sessionLow!==null&&livePrice!==null&&sessionLow<lo&&livePrice>lo)liquiditySweep="possible lower sweep; current price returned above prior closing-range low";
+  else if(sessionHigh!==null&&sessionLow!==null&&livePrice!==null)liquiditySweep="no sweep condition identified in the latest provider snapshot";
   const symbol=String(row.ticker_id||row.ticker||row.ric||"").replace(/\.(NS|BO)$/i,"");
   return {
     symbol, name:row.company_name||row.company||symbol, exchange,
@@ -64,7 +69,7 @@ function analyze(row, history, exchange) {
       demand,supply,
       structure:isBuy?"Close above prior 20-session closing range": "Close below prior 20-session closing range",
       basis:"20-session daily closing prices",
-      liquidity_sweep:"unavailable; provider OHLC data required"
+      liquidity_sweep:liquiditySweep
     },
     source:"Indian API historical price series"
   };
