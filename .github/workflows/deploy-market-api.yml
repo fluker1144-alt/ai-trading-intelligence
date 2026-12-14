@@ -26,8 +26,10 @@ jobs:
           PERSONAL_KEY: ${{ secrets.INDIANAPI_PERSONAL_KEY }}
           PUBLIC_KEY: ${{ secrets.INDIANAPI_PUBLIC_KEY }}
           PERSONAL_TOKEN: ${{ secrets.IGRIS_PERSONAL_ACCESS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           cd backend
-          if [ -n "$PERSONAL_KEY" ]; then printf '%s' "$PERSONAL_KEY" | npx wrangler secret put INDIANAPI_PERSONAL_KEY; fi
-          if [ -n "$PUBLIC_KEY" ]; then printf '%s' "$PUBLIC_KEY" | npx wrangler secret put INDIANAPI_PUBLIC_KEY; fi
-          if [ -n "$PERSONAL_TOKEN" ]; then printf '%s' "$PERSONAL_TOKEN" | npx wrangler secret put PERSONAL_ACCESS_TOKEN; fi
+          if [ -n "$PERSONAL_KEY" ]; then printf '%s' "$PERSONAL_KEY" | npx --yes wrangler@4 secret put INDIANAPI_PERSONAL_KEY; fi
+          if [ -n "$PUBLIC_KEY" ]; then printf '%s' "$PUBLIC_KEY" | npx --yes wrangler@4 secret put INDIANAPI_PUBLIC_KEY; fi
+          if [ -n "$PERSONAL_TOKEN" ]; then printf '%s' "$PERSONAL_TOKEN" | npx --yes wrangler@4 secret put PERSONAL_ACCESS_TOKEN; fi
