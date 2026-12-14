@@ -28,7 +28,43 @@
 .zone-price{background:#20232d;border:1px dashed #555b69}.zone-price b{color:#fff}
 .liquidity-row{display:flex;justify-content:space-between;gap:8px;padding:8px 1px 2px;font-size:8px;color:#9da5b4}.liquidity-row b{color:#e4b976;font-weight:600;text-align:right}
 @media(max-width:700px){.market-ticker{margin-bottom:11px}.ticker-track{gap:18px;animation-duration:27s}.ticker-item{padding:0 10px}.signal-outlook{align-items:flex-start;flex-direction:column}.signal-outlook span{text-align:left}}
-</style></head><body><div class="app">
+</style><style>
+/* Focused IGRIS trading dashboard */
+.main{display:flex;flex-direction:column;min-width:0}
+.main>*{width:100%;min-width:0}
+.main>.topbar{order:0}.main>.hero{order:1}
+#signals{order:2}#overview{order:3}#scanner{order:4;display:block!important}#news{order:5;display:block!important}#assistant{order:6}
+#overview .grid4{display:grid!important}
+#overview .marketgrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+#overview .marketgrid>.marketpanel{display:block!important;min-width:0}
+#signals .signalpanel{border-color:#3a303a}
+#signals .signalpanel .signalhead h3{display:flex;align-items:center;gap:8px}
+#signals .levels{grid-template-columns:repeat(4,minmax(0,1fr))}
+#signals .signalreason{line-height:1.6}
+#signals .tools button{min-width:72px}
+.universe-table{width:100%;border-collapse:collapse;min-width:850px;font-size:11px;line-height:1.45;text-align:left}
+.universe-table th{position:sticky;top:0;background:#171923;color:#8992a2;text-align:left;font-weight:700;letter-spacing:.5px;white-space:nowrap;padding:11px 12px}
+.universe-table td{padding:10px 12px;border-top:1px solid #282c36;vertical-align:middle;text-align:left}
+.universe-table th.num,.universe-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.universe-table td.company{min-width:220px;white-space:normal;overflow-wrap:anywhere}
+.sectionhead h2,.sectionhead small,.metriccard,.marketpanel,.signalpanel,.newsbox,.assistantbar{min-width:0}
+p,small,.hint,.signalreason,.notice{overflow-wrap:anywhere}
+input,select,button{max-width:100%;min-width:0}
+@media(max-width:700px){
+ #overview .marketgrid{grid-template-columns:1fr}
+ #overview .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .main{padding-left:12px;padding-right:12px}
+ .sectionhead{align-items:flex-start}
+ .sectionhead h2{line-height:1.5}
+ #signals .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .universe-table{font-size:10px}
+}
+@media(max-width:380px){
+ #overview .grid4{grid-template-columns:1fr 1fr}
+ #signals .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head><body><div class="app">
 <aside class="sidebar"><div class="brand"><div class="logo">I</div><div><b>IGRIS</b><small>TRADE INTELLIGENCE</small></div></div>
 <div class="navlabel">COMMAND CENTER</div><nav class="nav"><a class="active" href="#signals"><span>⌁</span>AI Setups</a><a href="#overview"><span>↗</span>Top Gainers</a><a href="#news"><span>▤</span>Stock News</a><a href="#assistant"><span>◉</span>Voice</a></nav>
 <div class="sidebottom"><div class="online">● SYSTEM READY</div><p>Broker independent<br>India markets · NSE focus</p></div></aside>
@@ -40,7 +76,7 @@
 <div class="grid4"><div class="metriccard"><div class="label">MARKET BIAS</div><div class="value" id="bias">—</div><div class="hint" id="breadthHint">Advances / declines</div></div><div class="metriccard"><div class="label">NIFTY 50</div><div class="value" id="nifty">—</div><div class="hint" id="niftyHint">Index trend unavailable</div></div><div class="metriccard"><div class="label">BANK NIFTY</div><div class="value" id="bank">—</div><div class="hint" id="bankHint">Index trend unavailable</div></div><div class="metriccard"><div class="label">UNIVERSE SCANNED</div><div class="value" id="count">—</div><div class="hint" id="countHint">NSE + BSE rows in daily snapshots</div></div></div>
 <div class="marketgrid" style="margin-top:11px"><div class="marketpanel"><h3>MARKET BREADTH / ADVANCERS VS DECLINERS</h3><div style="display:flex;justify-content:space-between"><b id="adv" class="up">— ADV</b><b id="dec" class="down">— DEC</b></div><div class="breadthbar"><div class="adv" id="advBar"></div><div class="dec" id="decBar"></div></div><small class="muted" id="breadthText">Waiting for market data</small></div><div class="marketpanel"><h3>TOP DAILY GAINERS</h3><div id="topBull" class="muted">Scanning…</div></div><div class="marketpanel"><h3>TOP DAILY LOSERS</h3><div id="topBear" class="muted">Scanning…</div></div></div></section>
 <section class="section" id="signals"><div class="sectionhead"><h2>01 / AI TRADE SETUPS</h2><small>BUY and SELL only · mixed signals excluded</small></div><div class="structure-note">ORDER-BLOCK STYLE MAP · estimated price zones from historical closing prices; not confirmed institutional order flow.</div><div class="tools"><button class="selected" data-filter="all">BUY + SELL</button><button data-filter="BULLISH">BUY</button><button data-filter="BEARISH">SELL</button><input id="search" placeholder="Search stock symbol"></div><div class="scanner" id="signalGrid"><div class="empty">Loading verified market snapshot…</div></div></section>
-<section class="section" id="scanner"><div class="sectionhead"><h2>03 / MARKET DATA ACCESS</h2><small>Provider coverage depends on plan</small></div><div class="tools"><button id="loadUniverse">REFRESH PROVIDER COVERAGE</button><input id="universeSearch" placeholder="Search symbol or company name"><select id="universeExchange" style="background:#11131a;border:1px solid #303440;border-radius:6px;padding:8px 11px;color:var(--text);font-size:10px"><option value="ALL">ALL EXCHANGES</option><option value="NSE">NSE</option><option value="BSE">BSE</option></select></div><div class="panel" style="padding:0;overflow:hidden"><div id="universeMeta" style="padding:10px 12px;color:var(--muted);font-size:10px">Search stocks returned by the connected provider. Full-universe scanning requires a plan with sufficient coverage and batch/history credits.</div><div id="scanTable" style="overflow-x:auto"><div class="empty">Universe data loading…</div></div></div></section>
+<section class="section" id="scanner"><div class="sectionhead"><h2>03 / MARKET DATA ACCESS</h2><small>Provider coverage depends on plan</small></div><div class="tools"><button id="loadUniverse">REFRESH MARKET SNAPSHOT</button><input id="universeSearch" placeholder="Search symbol or company name"><select id="universeExchange" style="background:#11131a;border:1px solid #303440;border-radius:6px;padding:8px 11px;color:var(--text);font-size:10px"><option value="ALL">ALL EXCHANGES</option><option value="NSE">NSE</option><option value="BSE">BSE</option></select></div><div class="panel" style="padding:0;overflow:hidden"><div id="universeMeta" style="padding:10px 12px;color:var(--muted);font-size:10px">Search exchange stocks returned by the connected market feed. Coverage includes available gainers, losers and most-active shares; this is not yet a complete listing of every NSE/BSE security.</div><div id="scanTable" style="overflow-x:auto"><div class="empty">Universe data loading…</div></div></div></section>
 <section class="section" id="news"><div class="sectionhead"><h2>04 / NEWS & MARKET CONTEXT</h2><small id="newsTime">Provider news feed</small></div><div class="newsbox"><h3>SELECT A COMPANY OR STOCK</h3><div class="tools" style="margin-top:9px"><select id="stockNewsSelect" style="flex:1;min-width:180px;background:#11131a;border:1px solid #303440;border-radius:6px;padding:9px 11px;color:var(--text)"><option value="">Loading scanned stocks…</option></select></div><div id="stockNewsImpact" class="muted" style="font-size:11px;line-height:1.7;margin:5px 0 12px">Choose a stock to see its latest available headlines and a cautious impact label.</div><div id="stockNewsList" class="newslist muted">Loading company news…</div></div><div class="newsbox" style="margin-top:11px"><h3>INDIA MARKET HEADLINES</h3><div id="newsList" class="newslist muted">Loading market headlines…</div></div><p class="notice">News impact is a headline-keyword assessment, not a forecast of returns. A positive headline does not guarantee profit; a negative headline does not guarantee a fall. Check the full article, current price, valuation and whether the news is already priced in.</p></section>
 <section class="section" id="assistant"><span id="sessionContext" hidden></span><div class="sectionhead"><h2>05 / IGRIS VOICE COMMAND</h2><small>Say “IGRIS BRO” · AI voice conversation</small></div><div class="assistantbar"><div class="assistantorb">◉</div><p id="voiceText">Tap Enable Microphone once, then say “IGRIS BRO” to wake me.</p><button id="voiceEnable">ENABLE IGRIS BRO</button><button id="voiceTalk" type="button">TALK NOW</button></div><div class="commandrow"><input id="commandInput" placeholder="Ask IGRIS: What is NIFTY trend? / RELIANCE levels?"><button id="askCommand">ASK IGRIS</button></div><div id="commandReply" class="commandreply"></div></section>
 <button id="igrisDock" aria-label="IGRIS voice assistant status">I</button><div id="igrisOverlay" role="status" aria-label="IGRIS voice assistant"><div class="igris-popup"><button class="igris-close" id="igrisClose" aria-label="Close">×</button><div class="igris-core"><div class="igris-ring"></div><div class="igris-eye">I</div></div><div class="igris-status" id="igrisState">LISTENING</div><h2>IGRIS ONLINE</h2><p id="igrisMessage">I’m listening, Boss. What do you need?</p><button class="igris-stop" id="igrisStop">END VOICE SESSION</button></div></div><div class="notice">Research only: Market data may be delayed or incomplete. BUY/SELL signals are rule-based historical setups, not guaranteed forecasts or investment advice. Verify current prices before acting.</div>
@@ -72,9 +108,9 @@ function renderTicker(d){
  $('tickerTrack').innerHTML=items.concat(items).join('');
 }
 function render(){if(!DATA)return;const buys=Array.isArray(DATA.bullish)?DATA.bullish:(DATA.stocks||[]).filter(x=>x.direction==='BULLISH');const sells=Array.isArray(DATA.bearish)?DATA.bearish:(DATA.stocks||[]).filter(x=>x.direction==='BEARISH');let rows=filter==='BULLISH'?buys:filter==='BEARISH'?sells:[...buys,...sells];const q=$('search').value.toUpperCase().trim();rows=rows.filter(x=>(x.direction==='BULLISH'||x.direction==='BEARISH')&&String(x.symbol||'').toUpperCase().includes(q)).sort((a,b)=>Math.abs(Number(b.score||0))-Math.abs(Number(a.score||0)));const scanned=Number(DATA.market?.technical_stocks_covered||DATA.stocks?.length||0);$('signalGrid').innerHTML=rows.length?rows.map(signal).join(''):'<div class="empty">No verified '+(filter==='BEARISH'?'SELL':filter==='BULLISH'?'BUY':'BUY or SELL')+' setups in this snapshot. IGRIS checked '+scanned+' selected liquid stocks, not the entire NSE+BSE universe. MIXED signals are hidden. Check again after the next completed market scan.</div>';renderUniverse()}
-function renderUniverse(){if(!DATA)return;if(!UNIVERSE.length){$('universeMeta').textContent='Full NSE + BSE list is not loaded yet. Tap LOAD FULL NSE + BSE UNIVERSE. The page requests data directly from the provider when you choose to load it.';$('scanTable').innerHTML='<div class="empty">Load the full daily universe to search all exchange records.</div>';return}const all=UNIVERSE;const q=($('universeSearch')?.value||'').trim().toUpperCase();const ex=$('universeExchange')?.value||'ALL';const matches=all.filter(x=>(ex==='ALL'||x.exchange===ex)&&(!q||(x.symbol||'').toUpperCase().includes(q)||(x.name||'').toUpperCase().includes(q)));const shown=matches.slice(0,500);$('universeMeta').textContent='Showing '+shown.length.toLocaleString('en-IN')+' of '+matches.length.toLocaleString('en-IN')+' matches · '+all.length.toLocaleString('en-IN')+' total NSE + BSE daily records · '+(DATA.as_of||'date unavailable')+' · EOD data';$('scanTable').innerHTML=shown.length?'<table style="width:100%;border-collapse:collapse;min-width:850px;font-size:10px"><thead><tr style="color:#8992a2;text-align:left;background:#171923"><th style="padding:11px">EXCHANGE</th><th>SYMBOL</th><th>COMPANY</th><th>LAST CLOSE</th><th>1D %</th><th>VOLUME</th><th>TURNOVER (₹)</th><th>SERIES</th></tr></thead><tbody>'+shown.map(x=>'<tr style="border-top:1px solid #282c36"><td style="padding:10px">'+safe(x.exchange)+'</td><td style="font-weight:700">'+safe(x.symbol)+'</td><td>'+safe(x.name||'—')+'</td><td>'+money(x.close)+'</td><td class="'+(x.change_pct>0?'up':x.change_pct<0?'down':'muted')+'">'+(x.change_pct>0?'+':'')+x.change_pct+'%</td><td>'+Number(x.volume||0).toLocaleString('en-IN')+'</td><td>'+money(x.turnover||0)+'</td><td>'+safe(x.series||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No matching exchange records.</div>'}
+function renderUniverse(){if(!DATA)return;if(!UNIVERSE.length){$('universeMeta').textContent='No exchange snapshot is loaded yet. Tap REFRESH MARKET SNAPSHOT to fetch the latest symbols available from the connected feed.';$('scanTable').innerHTML='<div class="empty">Load the full daily universe to search all exchange records.</div>';return}const all=UNIVERSE;const q=($('universeSearch')?.value||'').trim().toUpperCase();const ex=$('universeExchange')?.value||'ALL';const matches=all.filter(x=>(ex==='ALL'||x.exchange===ex)&&(!q||(x.symbol||'').toUpperCase().includes(q)||(x.name||'').toUpperCase().includes(q)));const shown=matches.slice(0,500);$('universeMeta').textContent='Showing '+shown.length.toLocaleString('en-IN')+' of '+matches.length.toLocaleString('en-IN')+' matches · '+all.length.toLocaleString('en-IN')+' total NSE + BSE daily records · '+(DATA.as_of||'date unavailable')+' · EOD data';$('scanTable').innerHTML=shown.length?'<table class="universe-table"><thead><tr><th>EXCHANGE</th><th>SYMBOL</th><th>COMPANY</th><th class="num">LAST CLOSE</th><th class="num">1D %</th><th class="num">VOLUME</th><th class="num">TURNOVER (₹)</th><th>SERIES</th></tr></thead><tbody>'+shown.map(x=>'<tr><td>'+safe(x.exchange)+'</td><td style="font-weight:700">'+safe(x.symbol)+'</td><td>'+safe(x.name||'—')+'</td><td class="company">'+safe(x.name||'—')+'</td><td class="num">'+money(x.close)+'</td><td class="num '++(x.change_pct>0?'up':x.change_pct<0?'down':'muted')+'">'+(x.change_pct>0?'+':'')+x.change_pct+'%</td><td class="num">'+Number(x.volume||0).toLocaleString('en-IN')+'</td><td class="num">'+money(x.turnover||0)+'</td><td>'+safe(x.series||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No matching exchange records.</div>'}
 async function throttleTej(){const wait=2100-(Date.now()-LAST_BROWSER_API_CALL);if(wait>0)await new Promise(resolve=>setTimeout(resolve,wait));LAST_BROWSER_API_CALL=Date.now()}
-async function loadFullUniverse(){$('universeMeta').textContent='Refreshing provider market coverage. The connected plan determines the available symbols and historical data.';await market();}
+async function loadFullUniverse(){$('universeMeta').textContent='Refreshing available NSE/BSE market snapshot: gainers, losers and most-active stocks. This feed does not guarantee every listed security.';await market();}
 function topList(id,arr){
  const gainers=(arr||[]).filter(x=>Number(x.change_pct)>0).sort((a,b)=>b.change_pct-a.change_pct).slice(0,10);
  $(id).innerHTML=gainers.length?gainers.map((x,i)=>'<div class="indexrow"><div><b>'+String(i+1)+'. '+safe(x.symbol)+'</b><small>'+safe(x.exchange||'NSE/BSE')+' · '+money(x.close||0)+'</small></div><b class="up">+'+Number(x.change_pct).toFixed(2)+'%</b></div>').join(''):'No positive gainers in the latest snapshot.'
@@ -112,7 +148,7 @@ async function market(){
   $('breadthHint').textContent=d.market.advances+' advances / '+d.market.declines+' declines';
   index('nifty','niftyHint',d.indices?.nifty);index('bank','bankHint',d.indices?.banknifty);
   $('count').textContent=Number(d.market.stocks_covered||0).toLocaleString('en-IN');
-  $('countHint').textContent=(d.market.nse_covered||0)+' NSE · '+(d.market.bse_covered||0)+' BSE · '+(d.market.technical_stocks_covered||0)+' historical technical scans';
+  $('countHint').textContent=(d.market.nse_covered||0)+' NSE · '+(d.market.bse_covered||0)+' BSE · '+(d.market.technical_stocks_covered||0)+' technical candidates';
   $('adv').textContent=d.market.advances+' ADV';$('dec').textContent=d.market.declines+' DEC';
   const total=d.market.advances+d.market.declines||1;
   $('advBar').style.width=(d.market.advances/total*100)+'%';$('decBar').style.width=(d.market.declines/total*100)+'%';
@@ -168,21 +204,3 @@ window.addEventListener('pagehide',()=>{voiceEnabled=false;stopVoiceForBackgroun
 // iOS requires a fresh user gesture before microphone access; do not auto-start on page load.
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-filter]').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');filter=b.dataset.filter;render()}));$('search').addEventListener('input',render);$('universeSearch').addEventListener('input',renderUniverse);$('universeExchange').addEventListener('change',renderUniverse);$('loadUniverse').addEventListener('click',loadFullUniverse);$('stockNewsSelect').addEventListener('change',renderStockNews);$('dataMode').addEventListener('change',()=>{DATA=null;market();news()});async function askTyped(){const q=$('commandInput').value.trim();if(!q)return;showIgris('THINKING','Working on your question…');$('commandReply').textContent='IGRIS is preparing your answer…';const reply=await getAnswer(q);$('commandReply').textContent='IGRIS: '+reply;showIgris('RESPONSE READY',reply);speak(reply,hideIgris)}$('askCommand').addEventListener('click',askTyped);$('commandInput').addEventListener('keydown',e=>{if(e.key==='Enter')askTyped()});market();news();setInterval(()=>{if(document.visibilityState==='visible'){market();news()}},300000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){market();news()}});
 </script></body></html>
-<style>
-/* Focused IGRIS trading dashboard */
-.main{display:flex;flex-direction:column}
-.main>.topbar{order:0}.main>.hero{order:1}
-#signals{order:2}#overview{order:3}#scanner{order:4;display:block!important}#news{order:5}#assistant{order:6}#news{display:block!important}
-#overview .grid4{display:none!important}
-#overview .marketgrid{display:block!important}
-#overview .marketgrid>.marketpanel:first-child,
-#overview .marketgrid>.marketpanel:last-child{display:none!important}
-#overview .marketgrid>.marketpanel:nth-child(2){display:block!important}
-#overview .sectionhead small{color:var(--muted)}
-#signals .signalpanel{border-color:#3a303a}
-#signals .signalpanel .signalhead h3{display:flex;align-items:center;gap:8px}
-#signals .levels{grid-template-columns:repeat(4,minmax(0,1fr))}
-#signals .signalreason{line-height:1.6}
-#signals .tools button{min-width:72px}
-@media(max-width:380px){#signals .levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style>
