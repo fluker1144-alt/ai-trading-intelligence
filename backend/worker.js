@@ -122,13 +122,17 @@ export default {
   if(!access.enabled)return response({error:access.mode==="public"?"Public market data is disabled until the provider confirms public display rights and the public key is configured.":"Personal market-data key is not configured on the server.",code:"DATA_ACCESS_NOT_CONFIGURED",mode:access.mode},503,origin);
   try {
    if(url.pathname==="/api/market"){
-    const [raw,rawIndices]=await Promise.all([
+    const [raw,rawIndices,rawNseActive,rawBseActive]=await Promise.all([
       provider("/trending",access.key,access.mode,request.url),
-      provider("/indices",access.key,access.mode,request.url).catch(()=>null)
+      provider("/indices",access.key,access.mode,request.url).catch(()=>null),
+      provider("/NSE_most_active",access.key,access.mode,request.url).catch(()=>[]),
+      provider("/BSE_most_active",access.key,access.mode,request.url).catch(()=>[])
     ]);
     const indices=normalizeIndexList(rawIndices);
     const trend=raw.trending_stocks||raw;
     const gainers=arr(trend.top_gainers),losers=arr(trend.top_losers);
+    const nseActive=arr(rawNseActive?.NSE_most_active||rawNseActive?.data||rawNseActive);
+    const bseActive=arr(rawBseActive?.BSE_most_active||rawBseActive?.data||rawBseActive);
     const candidates=[...gainers.slice(0,5).map(x=>({...x,_exchange:String(x.exchange_type||"NSE").toUpperCase().includes("BSE")?"BSE":"NSE"})),...losers.slice(0,5).map(x=>({...x,_exchange:String(x.exchange_type||"NSE").toUpperCase().includes("BSE")?"BSE":"NSE"}))];
     const setups=[];
     for(const row of candidates.slice(0,Number(env.MAX_TECHNICAL_SCAN||10))){
@@ -140,16 +144,31 @@ export default {
        if(signal)setups.push(signal);
       }catch(e){/* one missing history series must not break the entire market response */}
     }
-    const stocks=arr(trend.top_gainers).concat(arr(trend.top_losers)).map(x=>({
-      symbol:String(x.ticker_id||x.ticker||x.ric||"").replace(/\.(NS|BO)$/i,""),
-      name:x.company_name||x.company||"",exchange:String(x.exchange_type||"NSE").toUpperCase().includes("BSE")?"BSE":"NSE",
-      close:num(x.price??x.close),change_pct:num(x.percent_change??x.change_percent)??0,
-      volume:num(x.volume)||0,date:x.date||x.time||"",overall_rating:x.overall_rating||"",
-      short_term_trends:x.short_term_trends||"",long_term_trends:x.long_term_trends||""
-    }));
+    const marketRows=[
+      ...gainers,...losers,
+      ...nseActive.map(x=>({...x,exchange_type:"NSE"})),
+      ...bseActive.map(x=>({...x,exchange_type:"BSE"}))
+    ];
+    const stockMap=new Map();
+    for(const x of marketRows){
+      const exchange=String(x.exchange_type||"NSE").toUpperCase().includes("BSE")?"BSE":"NSE";
+      const symbol=String(x.ticker_id||x.ticker||x.ric||"").replace(/\.(NS|BO)$/i,"");
+      if(!symbol)continue;
+      const key=exchange+":"+symbol;
+      const row={
+        symbol,name:x.company_name||x.company||x.name||symbol,exchange,
+        close:num(x.price??x.ltp??x.close),change_pct:num(x.percent_change??x.percent_change??x.day_change_percent??x.change_percent)??0,
+        volume:num(x.volume)||0,turnover:num(x.turnover)||0,date:x.date||x.time||x.timestamp||"",
+        overall_rating:x.overall_rating||"",short_term_trends:x.short_term_trends||x.short_term_trend||"",
+        long_term_trends:x.long_term_trends||x.long_term_trend||"",series:x.series||""
+      };
+      const previous=stockMap.get(key);
+      stockMap.set(key,previous?{...previous,...Object.fromEntries(Object.entries(row).filter(([,v])=>v!==null&&v!==""&&v!==0))}:row);
+    }
+    const stocks=[...stockMap.values()].sort((a,b)=>a.exchange.localeCompare(b.exchange)||a.symbol.localeCompare(b.symbol));
     const bullish=setups.filter(x=>x.direction==="BULLISH"),bearish=setups.filter(x=>x.direction==="BEARISH");
     const advances=stocks.filter(x=>x.change_pct>0).length,declines=stocks.filter(x=>x.change_pct<0).length;
-    return response({mode:access.mode,provider:"Indian API",updated_at:new Date().toISOString(),data_type:"provider live snapshot; delayed/availability depends on plan",market:{breadth:advances>declines?"BULLISH":declines>advances?"BEARISH":"NEUTRAL",advances,declines,stocks_covered:stocks.length,nse_covered:stocks.filter(x=>x.exchange==="NSE").length,bse_covered:stocks.filter(x=>x.exchange==="BSE").length,technical_stocks_covered:candidates.length},stocks,bullish,bearish,top_gainers:stocks.filter(x=>x.change_pct>0).sort((a,b)=>b.change_pct-a.change_pct).slice(0,10),top_losers:stocks.filter(x=>x.change_pct<0).sort((a,b)=>a.change_pct-b.change_pct).slice(0,10),indices,limitations:["Free plan coverage is limited to provider trending lists; this is not a complete NSE+BSE universe scan.","Signals require sufficient historical prices and use a transparent rule-based breakout model, not machine-learning probability.","Quotes can be delayed, stale or unavailable."]},200,origin);
+    return response({mode:access.mode,provider:"Indian API",updated_at:new Date().toISOString(),data_type:"provider live snapshot; delayed/availability depends on plan",market:{breadth:advances>declines?"BULLISH":declines>advances?"BEARISH":"NEUTRAL",advances,declines,stocks_covered:stocks.length,nse_covered:stocks.filter(x=>x.exchange==="NSE").length,bse_covered:stocks.filter(x=>x.exchange==="BSE").length,technical_stocks_covered:candidates.length,nse_active_records:nseActive.length,bse_active_records:bseActive.length},stocks,bullish,bearish,top_gainers:stocks.filter(x=>x.change_pct>0).sort((a,b)=>b.change_pct-a.change_pct).slice(0,10),top_losers:stocks.filter(x=>x.change_pct<0).sort((a,b)=>a.change_pct-b.change_pct).slice(0,10),indices,limitations:["Coverage merges provider gainers, losers and NSE/BSE most-active lists; it is broader than trending alone but is not a complete NSE+BSE security master.","Signals require sufficient historical prices and use a transparent rule-based breakout model, not machine-learning probability.","Quotes can be delayed, stale or unavailable. Exchange-list metadata and full-universe historical scanning are not included in this endpoint."]},200,origin);
    }
    if(url.pathname==="/api/news"){
     const raw=await provider("/news",access.key,access.mode,request.url);
