@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build a transparent, best-effort NSE/BSE end-of-day snapshot.
+This script is validated by the scheduled GitHub Actions refresh pipeline.
 Source: unofficial Yahoo Finance historical chart data. Never fabricate missing values.
 """
 import json
