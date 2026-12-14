@@ -1,4 +1,4 @@
-name: Deploy public IGRIS demo
+name: Deploy IGRIS public app
 on:
   push:
     branches: [main]
@@ -24,10 +24,9 @@ jobs:
           Path("/tmp/igris.js").write_text(script, encoding="utf-8")
           PY
           node --check /tmp/igris.js
-          python -m json.tool demo-market-data.json >/dev/null
-          python -m json.tool demo-news.json >/dev/null
-          python -m json.tool demo-company-news.json >/dev/null
-      - name: Ensure public bundle contains no restricted market datasets
+          node --check backend/worker.js
+          test -f api-config.js
+      - name: Ensure synthetic demo feeds are not published
         run: |
           test ! -f market-data.json
           test ! -f daily-news.json
@@ -35,7 +34,7 @@ jobs:
       - name: Assemble public static site
         run: |
           mkdir -p _site
-          cp index.html demo-market-data.json demo-news.json demo-company-news.json _site/
+          cp index.html api-config.js _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
