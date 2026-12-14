@@ -52,7 +52,7 @@ jobs:
       - name: Assemble public static site
         run: |
           mkdir -p _site
-          cp index.html api-config.js _site/
+          cp index.html api-config.js _site/\n          if [ -f public-data/market-snapshot.json ]; then cp public-data/market-snapshot.json _site/market-snapshot.json; fi
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         with:
