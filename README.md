@@ -32,6 +32,7 @@ Provider prices can be delayed, incomplete or stale. The technical engine is a t
   - `CLOUDFLARE_ACCOUNT_ID`
   - `INDIANAPI_PERSONAL_KEY` (personal use)
   - `IGRIS_PERSONAL_ACCESS_TOKEN` (a separate random token used to protect personal mode)
+- After the Worker deploys, add the exact deployed `https://igris-market-api.<your-subdomain>.workers.dev` URL as the repository Actions variable `IGRIS_API_BASE` (Settings → Secrets and variables → Actions → Variables). The Pages build injects this URL into `api-config.js` automatically.
   - `INDIANAPI_PUBLIC_KEY` (only after written public-display permission is confirmed)
 
 After the Worker is deployed, copy its `workers.dev` URL into `api-config.js` and push the change. The personal provider key and personal access token are secrets; never put either into `api-config.js`, HTML, or chat messages.
