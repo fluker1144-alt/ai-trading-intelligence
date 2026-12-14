@@ -8,6 +8,9 @@ IGRIS is a broker-independent research application with two isolated data modes:
 - Live provider trending snapshot, top movers and provider news endpoints.
 - Historical-price breakout scan for the provider's returned mover list (up to 10 historical requests per market refresh by default).
 - BUY and SELL breakout candidates only; no mixed direction is displayed.
+- Animated top ticker for NIFTY 50, Bank NIFTY and provider top gainers. Index values show unavailable rather than fabricated numbers when the index feed is missing.
+- Signal cards include estimated demand and supply zones derived from recent daily closes, plus breakout structure and a cautious OHLC-based liquidity-sweep watch. These are not confirmed institutional order blocks or order flow.
+- Animated directional BUY/SELL cards; no invented win probabilities.
 - Entry trigger, stop, and two risk-based targets are derived from historical closing prices when the history series is sufficient.
 - Company-specific news lookup.
 - Existing IGRIS voice assistant and responsive dashboard.
@@ -15,7 +18,7 @@ IGRIS is a broker-independent research application with two isolated data modes:
 
 ## Important coverage limits
 The Indian API Free tier is a capped plan. The implementation currently scans the provider's trending lists, not every NSE and BSE listing. A full-universe scan needs a provider plan with enough symbol coverage, batch requests and historical-data credits. No plan is purchased or activated by this repository.
-Provider prices can be delayed, incomplete or stale. The technical engine is a transparent rule-based 20-session closing-price breakout with 50/200-session moving-average and RSI filters. It is not a trained machine-learning model, a calibrated probability, or a profit guarantee.
+Provider prices can be delayed, incomplete or stale. The technical engine is a transparent rule-based 20-session closing-price breakout with 50/200-session moving-average and RSI filters. Estimated demand/supply bands are calculated from recent closing-price ranges. A possible sweep marker is only a price-action heuristic from provider OHLC fields; it does not reveal institutional liquidity or actual order flow. It is not a trained machine-learning model, a calibrated probability, or a profit guarantee.
 
 ## Deployment architecture
 - GitHub Pages serves the static dashboard.
