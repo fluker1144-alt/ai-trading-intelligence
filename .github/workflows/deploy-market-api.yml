@@ -36,7 +36,6 @@ jobs:
           command: deploy
           workingDirectory: backend
       - name: Configure provider keys
-        if: steps.check.outputs.configured == 'true'
         env:
           PERSONAL_KEY: ${{ secrets.INDIANAPI_PERSONAL_KEY }}
           PERSONAL_TOKEN: ${{ secrets.IGRIS_PERSONAL_ACCESS_TOKEN }}
