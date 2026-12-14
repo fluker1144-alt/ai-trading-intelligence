@@ -51,3 +51,10 @@ Speech recognition requires a supported browser, microphone permission and a for
 
 ## Risk
 IGRIS is research software, not financial advice. Technical signals can fail. Verify prices and news with primary sources before making any decision.
+
+
+## Expanded market snapshot coverage
+The market API now merges the provider's top gainers, top losers, NSE most-active and BSE most-active endpoints into a de-duplicated searchable snapshot. This expands the displayed coverage beyond the trending lists alone. It is **not** a complete exchange security master, and technical history scanning remains limited to the configured candidate cap. A true full-universe daily scan needs an exchange-approved complete security master plus sufficient historical-data credits and execution capacity.
+
+## Automatic updates and safe evolution
+The dashboard refreshes its provider snapshot while open. Provider cache entries expire after five minutes. Code changes are validated and deployed through GitHub Actions. IGRIS does not rewrite or deploy its own source code without review; uncontrolled self-modification would risk corrupting the app or its data. Free provider credits, GitHub Actions quotas, hosting terms and exchange permissions can change, so lifetime availability cannot be guaranteed.
