@@ -58,12 +58,18 @@ function analyze(row, history, exchange) {
     source:"Indian API historical price series"
   };
 }
-async function provider(path,key) {
+async function provider(path,key,mode) {
   const url=PROVIDER+path;
-  const res=await fetch(url,{headers:{"X-Api-Key":key,"Accept":"application/json"},cf:{cacheTtl:45,cacheEverything:true}});
+  const cacheKey=new Request("https://igris-cache.invalid/"+mode+"/"+encodeURIComponent(path),{method:"GET"});
+  const cache=caches.default;
+  const cached=await cache.match(cacheKey);
+  if(cached)return cached.json();
+  const res=await fetch(url,{headers:{"X-Api-Key":key,"Accept":"application/json"}});
   const body=await res.text();
   if(!res.ok)throw new Error("Market provider returned HTTP "+res.status);
-  try{return JSON.parse(body)}catch{throw new Error("Market provider returned invalid JSON")}
+  let parsed;try{parsed=JSON.parse(body)}catch{throw new Error("Market provider returned invalid JSON")}
+  await cache.put(cacheKey,new Response(body,{headers:{"content-type":"application/json","cache-control":"public, max-age=300"}}));
+  return parsed;
 }
 function modeKey(url,env) {
   const mode=url.searchParams.get("mode")==="personal"?"personal":"public";
@@ -85,7 +91,7 @@ export default {
   if(!access.enabled)return response({error:access.mode==="public"?"Public market data is disabled until the provider confirms public display rights and the public key is configured.":"Personal market-data key is not configured on the server.",code:"DATA_ACCESS_NOT_CONFIGURED",mode:access.mode},503,origin);
   try {
    if(url.pathname==="/api/market"){
-    const raw=await provider("/trending",access.key);
+    const raw=await provider("/trending",access.key,access.mode);
     const trend=raw.trending_stocks||raw;
     const gainers=arr(trend.top_gainers),losers=arr(trend.top_losers);
     const candidates=[...gainers.slice(0,5).map(x=>({...x,_exchange:String(x.exchange_type||"NSE").toUpperCase().includes("BSE")?"BSE":"NSE"})),...losers.slice(0,5).map(x=>({...x,_exchange:String(x.exchange_type||"NSE").toUpperCase().includes("BSE")?"BSE":"NSE"}))];
@@ -94,7 +100,7 @@ export default {
       const symbol=String(row.ric||row.ticker||row.ticker_id||row.company_name||"");
       if(!symbol)continue;
       try{
-       const h=await provider("/historical_data?stock_name="+encodeURIComponent(row.company_name||row.company||symbol)+"&symbol="+encodeURIComponent(symbol)+"&period=1yr&filter=price",access.key);
+       const h=await provider("/historical_data?stock_name="+encodeURIComponent(row.company_name||row.company||symbol)+"&symbol="+encodeURIComponent(symbol)+"&period=1yr&filter=price",access.key,access.mode);
        const signal=analyze(row,h,row._exchange);
        if(signal)setups.push(signal);
       }catch(e){/* one missing history series must not break the entire market response */}
@@ -111,13 +117,13 @@ export default {
     return response({mode:access.mode,provider:"Indian API",updated_at:new Date().toISOString(),data_type:"provider live snapshot; delayed/availability depends on plan",market:{breadth:advances>declines?"BULLISH":declines>advances?"BEARISH":"NEUTRAL",advances,declines,stocks_covered:stocks.length,nse_covered:stocks.filter(x=>x.exchange==="NSE").length,bse_covered:stocks.filter(x=>x.exchange==="BSE").length,technical_stocks_covered:candidates.length},stocks,bullish,bearish,top_gainers:stocks.filter(x=>x.change_pct>0).sort((a,b)=>b.change_pct-a.change_pct).slice(0,10),top_losers:stocks.filter(x=>x.change_pct<0).sort((a,b)=>a.change_pct-b.change_pct).slice(0,10),indices:{nifty:null,banknifty:null},limitations:["Free plan coverage is limited to provider trending lists; this is not a complete NSE+BSE universe scan.","Signals require sufficient historical prices and use a transparent rule-based breakout model, not machine-learning probability.","Quotes can be delayed, stale or unavailable."]},200,origin);
    }
    if(url.pathname==="/api/news"){
-    const raw=await provider("/news",access.key);
+    const raw=await provider("/news",access.key,access.mode);
     return response({mode:access.mode,updated_at:new Date().toISOString(),items:arr(raw.news||raw.items||raw).slice(0,30)},200,origin);
    }
    if(url.pathname==="/api/company"){
     const symbol=(url.searchParams.get("symbol")||"").trim();
     if(!symbol||symbol.length>40||!/^[A-Za-z0-9&._ -]+$/.test(symbol))return response({error:"A valid stock symbol is required"},400,origin);
-    const raw=await provider("/stock?name="+encodeURIComponent(symbol),access.key);
+    const raw=await provider("/stock?name="+encodeURIComponent(symbol),access.key,access.mode);
     return response({mode:access.mode,symbol,company:raw.companyName||symbol,currentPrice:raw.currentPrice||null,percentChange:raw.percentChange??null,recentNews:arr(raw.recentNews).slice(0,20)},200,origin);
    }
    return response({error:"Not found"},404,origin);
