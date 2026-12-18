@@ -1,0 +1,13 @@
+{
+  "name": "time-machine-ai-day-trader",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TIME MACHINE – AI Day Trader: analysis-only NSE/BSE trading intelligence and learning platform",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "fetch": "node scripts/fetch_data.mjs",
+    "serve": "python3 -m http.server 8080"
+  },
+  "engines": { "node": ">=20" }
+}

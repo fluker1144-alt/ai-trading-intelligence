@@ -1,8 +1,0 @@
-name = "igris-market-api"
-main = "worker.js"
-compatibility_date = "2026-12-14"
-workers_dev = true
-
-[vars]
-PUBLIC_DISPLAY_APPROVED = "false"
-MAX_TECHNICAL_SCAN = "10"
