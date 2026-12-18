@@ -1,0 +1,63 @@
+import { validateCandles } from './indicators.js';
+
+export const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
+export const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const safeUrl = (u) => (/^https:\/\//.test(u || '') ? u : '#');
+
+// ---- CSV import (user's own OHLCV files; Yahoo / NSE bhavcopy-style headers) ----
+export function parseCSV(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length < 2) return { candles: [], dropped: 0, error: 'File has no data rows' };
+  const sep = lines[0].includes('\t') ? '\t' : ',';
+  const head = lines[0].split(sep).map((h) => h.trim().replace(/^"|"$/g, '').toLowerCase());
+  const find = (...names) => head.findIndex((h) => names.some((n) => h === n || h.startsWith(n)));
+  const iT = find('datetime', 'timestamp', 'date', 'time'), iO = find('open'), iH = find('high'), iL = find('low'), iC = find('close'), iV = find('volume', 'vol');
+  if ([iT, iO, iH, iL, iC].some((x) => x < 0)) return { candles: [], dropped: 0, error: 'Need columns: date/time, open, high, low, close (volume optional)' };
+  const rows = [];
+  for (const line of lines.slice(1)) {
+    const f = line.split(sep).map((x) => x.trim().replace(/^"|"$/g, ''));
+    let ts = f[iT]; let t;
+    if (/^\d{9,13}$/.test(ts)) t = ts.length <= 10 ? +ts * 1000 : +ts;
+    else {
+      const dm = ts.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(.*)$/);
+      if (dm) ts = `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}${dm[4]}`;
+      ts = ts.trim().replace(' ', 'T');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(ts)) ts += 'T00:00:00';
+      if (!/(Z|[+-]\d{2}:?\d{2})$/.test(ts)) ts += '+05:30'; // assume IST when no timezone is given
+      t = Date.parse(ts);
+    }
+    rows.push({ t, o: +f[iO], h: +f[iH], l: +f[iL], c: +f[iC], v: iV >= 0 ? +f[iV] : 0 });
+  }
+  rows.sort((a, b) => a.t - b.t);
+  const v = validateCandles(rows);
+  return { candles: v.candles, dropped: v.dropped, reasons: v.reasons };
+}
+
+// ---- data loading: static JSON written by the GitHub Action ----
+async function getJson(name) {
+  const res = await fetch(`data/${name}?t=${Date.now()}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+  return res.json();
+}
+
+function toCandles(obj) {
+  const out = {}; let dropped = 0;
+  for (const [sym, v] of Object.entries(obj?.symbols || {})) {
+    const r = validateCandles(v.candles || []); dropped += r.dropped;
+    if (r.candles.length) out[sym] = { ...v, candles: r.candles };
+  }
+  return { map: out, dropped, generatedAt: obj?.generatedAt ?? null };
+}
+
+export async function loadAll() {
+  const result = { errors: [] };
+  try { result.manifest = await getJson('manifest.json'); } catch (e) { result.manifest = { status: 'error', providers: [] }; result.errors.push(String(e.message)); return result; }
+  if (result.manifest.status === 'empty') return result;
+  const safe = async (name) => { try { return await getJson(name); } catch (e) { result.errors.push(String(e.message)); return null; } };
+  const [d, i, x, n, a] = await Promise.all([safe('daily.json'), safe('intraday.json'), safe('indices.json'), safe('news.json'), safe('announcements.json')]);
+  result.daily = toCandles(d); result.intra = toCandles(i); result.idx = toCandles(x);
+  result.news = n || { items: [] }; result.ann = a || { items: [] };
+  return result;
+}
