@@ -1,4 +1,4 @@
-import { S, reload, onChange } from './state.js';
+import { S, reload, onChange, datasetFresh } from './state.js';
 import { $, $$, esc, chip, ago, freshChip, fresh, symbols } from './ui.js';
 import { home, signals, scanner, charts, orderblocks } from './views1.js';
 import { timemachine, algo, backtest } from './views2.js';
@@ -23,7 +23,6 @@ function show() {
 }
 function status() {
   const m = S.m, syms = symbols();
-  const f = syms.length ? fresh(syms[0], S.settings.tf === '15m' ? '15m' : 'D') : null;
   const prov = m?.providers?.filter((p) => !p.ok).length || 0;
   $('#status').innerHTML = `${marketOpenIST() ? chip('NSE/BSE session open', 'warn') : chip('Market closed', 'ok')}${syms.length ? chip(`${syms.length} symbols`, 'ok') : chip('No data', 'bad')}${m?.generatedAt ? chip(`data ${ago(m.generatedAt)}`, Date.now() - m.generatedAt > 26 * 3600000 ? 'bad' : 'ok') : ''}${prov ? chip(`${prov} provider issue${prov > 1 ? 's' : ''}`, 'bad') : ''}<span class="tiny muted">delayed / end-of-day data — not live</span>`;
   $('#banner').innerHTML = S.updateReady ? `<div class="notice info" style="margin:10px 20px"><b>A new version of the app is available.</b> <button id="upd">Reload now</button></div>` : '';

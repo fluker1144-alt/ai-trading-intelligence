@@ -1,5 +1,5 @@
-import { $, $$, esc, num, pct, cls, inr, ist, ago, chip, freshChip, symSelect, tfSelect, noData, statGrid, lineSvg, download, csvCell, S, symbols, meta, shortSym, candles, fresh, go } from './ui.js';
-import { journalAdd, saveSettings } from './state.js';
+import { $, $$, esc, num, pct, cls, inr, ist, ago, chip, freshChip, symSelect, pickSym, needData, tfSelect, noData, statGrid, lineSvg, download, csvCell, S, symbols, meta, shortSym, candles, fresh, hasTf, go } from './ui.js';
+import { journalAdd, saveSettings, topLiquid, ensure } from './state.js';
 import { lsSet } from './store.js';
 import { Chart, fmtT } from './chart.js';
 import { prepare, evaluate, buildSignal, DEFAULT_CFG } from './signals.js';
@@ -27,10 +27,11 @@ export const timemachine = {
   render(el) {
     clearInterval(TM.timer); TM.play = false;
     if (!symbols().length) { el.innerHTML = `<h1>Time Machine</h1>${noData()}`; return; }
-    if (!TM.sym || !symbols().includes(TM.sym)) { TM.sym = S.sel.sym && symbols().includes(S.sel.sym) ? S.sel.sym : symbols().sort()[0]; }
-    if (!TM.tf || !candles(TM.sym, TM.tf)) TM.tf = candles(TM.sym, '15m') ? '15m' : 'D';
+    if (!TM.sym || !symbols().includes(TM.sym)) { TM.sym = S.sel.sym && symbols().includes(S.sel.sym) ? S.sel.sym : (topLiquid(1, '15m')[0] || topLiquid(1)[0] || symbols().sort()[0]); }
+    if (!TM.tf || !hasTf(TM.sym, TM.tf)) TM.tf = hasTf(TM.sym, '15m') ? '15m' : 'D';
+    if (needData(el, [[TM.sym, TM.tf]], () => timemachine.render(el))) return;
     const ses = sessionsFor(TM.sym, TM.tf);
-    if (!ses.length) { el.innerHTML = `<h1>Time Machine</h1><div class="card row end">${'<label class="f">Symbol' + symSelect('tsym', TM.sym) + '</label><label class="f">Timeframe' + tfSelect('ttf', TM.tf) + '</label>'}</div><div class="card muted" style="margin-top:12px">Not enough history for replay sessions on this symbol/timeframe (need 55+ warm-up bars plus a session).</div>`; $('#tsym', el).addEventListener('change', (e) => { TM.sym = e.target.value; timemachine.render(el); }); $('#ttf', el).addEventListener('change', (e) => { TM.tf = e.target.value; timemachine.render(el); }); return; }
+    if (!ses.length) { el.innerHTML = `<h1>Time Machine</h1><div class="card row end">${'<label class="f">Symbol' + symSelect('tsym', TM.sym) + '</label><label class="f">Timeframe' + tfSelect('ttf', TM.tf) + '</label>'}</div><div class="card muted" style="margin-top:12px">Not enough history for replay sessions on this symbol/timeframe (need 55+ warm-up bars plus a session).</div>`; $('#tsym', el).addEventListener('change', (e) => { const v = pickSym(e.target.value); if (v) { TM.sym = v; timemachine.render(el); } }); $('#ttf', el).addEventListener('change', (e) => { TM.tf = e.target.value; timemachine.render(el); }); return; }
     TM.si = Math.min(TM.si, ses.length - 1); const s = ses[TM.si];
     TM.cur = s.start; TM.pos = null; TM.trades = []; TM.cash = 100000; TM.revealed = false;
     el.innerHTML = `<h1>Time Machine</h1><p class="sub">Replay a real historical session bar by bar. The chart and the model only ever see bars up to the cursor — no future information. Practice with virtual money; nothing is sent anywhere.</p>
@@ -100,7 +101,7 @@ export const timemachine = {
         <div class="tiny muted" style="margin-top:6px">A single session is a tiny sample. Use Backtesting for statistics.</div></div>`;
       view(false);
     };
-    $('#tsym', el).addEventListener('change', (e) => { TM.sym = e.target.value; TM.tf = candles(TM.sym, '15m') ? '15m' : 'D'; TM.si = 0; timemachine.render(el); });
+    $('#tsym', el).addEventListener('change', (e) => { const v = pickSym(e.target.value); if (!v) return; TM.sym = v; TM.tf = hasTf(v, '15m') ? '15m' : 'D'; TM.si = 0; timemachine.render(el); });
     $('#ttf', el).addEventListener('change', (e) => { TM.tf = e.target.value; TM.si = 0; timemachine.render(el); });
     $('#tses', el).addEventListener('change', (e) => { TM.si = +e.target.value; timemachine.render(el); });
     $('#tatr', el).addEventListener('change', (e) => { TM.atr = +e.target.value || 1.5; });
@@ -136,8 +137,9 @@ export const algo = {
   title: 'Algo Strategies',
   render(el) {
     if (!symbols().length) { el.innerHTML = `<h1>Algo Strategies</h1>${noData()}`; return; }
-    if (!BT.sym || !symbols().includes(BT.sym)) BT.sym = S.sel.sym && symbols().includes(S.sel.sym) ? S.sel.sym : symbols().sort()[0];
-    if (!candles(BT.sym, BT.tf)) BT.tf = candles(BT.sym, 'D') ? 'D' : '15m';
+    if (!BT.sym || !symbols().includes(BT.sym)) BT.sym = S.sel.sym && symbols().includes(S.sel.sym) ? S.sel.sym : (topLiquid(1)[0] || symbols().sort()[0]);
+    if (!hasTf(BT.sym, BT.tf)) BT.tf = hasTf(BT.sym, 'D') ? 'D' : '15m';
+    if (needData(el, [[BT.sym, BT.tf]], () => algo.render(el))) return;
     const cd = customDef(); const rule = (side, r, k) => `<div class="row" data-side="${side}" data-k="${k}"><select data-f="left">${SERIES.map((x) => `<option ${x === r.left ? 'selected' : ''}>${x}</option>`).join('')}</select><select data-f="op">${['>', '<', 'crosses above', 'crosses below'].map((x) => `<option ${x === r.op ? 'selected' : ''}>${x}</option>`).join('')}</select><input data-f="right" value="${esc(r.right)}" list="sl" style="width:110px" placeholder="number or series"><button data-rm="${side}:${k}">✕</button></div>`;
     el.innerHTML = `<h1>Algo Trading Intelligence</h1><p class="sub"><b>Analysis-only mode.</b> Strategies produce signals and backtests. No broker is connected and no order is ever placed.</p>
     <div class="card row end" style="margin-bottom:14px"><label class="f">Symbol${symSelect('asym', BT.sym)}</label><label class="f">Timeframe${tfSelect('atf', BT.tf)}</label>${paramInputs()}<button class="pri" id="arun">Run all strategies</button></div>
@@ -149,7 +151,7 @@ export const algo = {
       <h3 style="margin-top:10px" class="dn">Sell rules</h3>${cd.sell.map((r, k) => rule('sell', r, k)).join('')}<button data-add="sell">+ rule</button>
       <div class="row" style="margin-top:12px"><button class="pri" id="csave">Save & backtest this symbol</button><button id="cgo">Open in Backtesting →</button></div></div>`;
     const sync = () => { $$('[data-side]', el).forEach((row) => { const r = cd[row.dataset.side][+row.dataset.k]; $$('[data-f]', row).forEach((i) => { r[i.dataset.f] = i.value; }); }); lsSet('tm_custom', cd); };
-    $('#asym', el).addEventListener('change', (e) => { BT.sym = e.target.value; algo.render(el); });
+    $('#asym', el).addEventListener('change', (e) => { const v = pickSym(e.target.value); if (v) { BT.sym = v; algo.render(el); } });
     $('#atf', el).addEventListener('change', (e) => { BT.tf = e.target.value; algo.render(el); });
     $$('[data-bt]', el).forEach((b) => b.addEventListener('click', () => { BT.strat = b.dataset.bt; BT.scope = 'ONE'; go('backtest'); }));
     $$('[data-add]', el).forEach((b) => b.addEventListener('click', () => { sync(); cd[b.dataset.add].push({ left: 'close', op: '>', right: 'ema20' }); lsSet('tm_custom', cd); algo.render(el); }));
@@ -170,22 +172,26 @@ export const backtest = {
   title: 'Backtesting',
   render(el) {
     if (!symbols().length) { el.innerHTML = `<h1>Backtesting</h1>${noData()}`; return; }
-    if (!BT.sym || !symbols().includes(BT.sym)) BT.sym = symbols().sort()[0];
+    if (!BT.sym || !symbols().includes(BT.sym)) BT.sym = topLiquid(1)[0] || symbols().sort()[0];
+    BT.top = BT.top || 50;
     el.innerHTML = `<h1>Backtesting</h1><p class="sub">Automated strategy tests on real historical candles with estimated costs.</p>${ASSUME}
     <div class="card row end" style="margin:12px 0"><label class="f">Strategy<select id="bst">${[...Object.entries(STRATEGIES).map(([k, s]) => [k, s.name]), ['custom', 'Custom (yours)']].map(([k, n]) => `<option value="${k}" ${k === BT.strat ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      <label class="f">Scope<select id="bsc"><option value="ONE" ${BT.scope === 'ONE' ? 'selected' : ''}>One symbol</option><option value="ALL" ${BT.scope === 'ALL' ? 'selected' : ''}>Whole universe</option></select></label>
+      <label class="f">Scope<select id="bsc"><option value="ONE" ${BT.scope === 'ONE' ? 'selected' : ''}>One symbol</option><option value="ALL" ${BT.scope === 'ALL' ? 'selected' : ''}>Most-liquid stocks</option></select></label>
+      <label class="f">How many<select id="btop">${[25, 50, 100].map((n) => `<option ${n === BT.top ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="f">Symbol${symSelect('bsym', BT.sym)}</label><label class="f">Timeframe${tfSelect('btf', BT.tf)}</label>${paramInputs()}<button class="pri" id="brun">Run backtest</button></div><div id="bout"></div>`;
-    const run = () => {
-      readParams(el); BT.strat = $('#bst', el).value; BT.scope = $('#bsc', el).value; BT.sym = $('#bsym', el).value; BT.tf = $('#btf', el).value;
+    const run = async () => {
+      readParams(el); BT.strat = $('#bst', el).value; BT.scope = $('#bsc', el).value; BT.sym = pickSym($('#bsym', el).value) || BT.sym; BT.tf = $('#btf', el).value; BT.top = +$('#btop', el).value;
       const fn = stratFn(BT.strat), o = opts(BT.tf);
-      const targets = BT.scope === 'ALL' ? symbols().filter((s) => candles(s, BT.tf)) : [BT.sym];
+      const targets = BT.scope === 'ALL' ? topLiquid(BT.top, BT.tf).concat(Object.keys(S.imp[BT.tf])) : [BT.sym];
+      $('#bout', el).innerHTML = `<div class="card muted">Loading ${targets.length} price histories and running…</div>`;
+      await ensure(targets.map((s) => [s, BT.tf]));
       const per = []; let trades = [];
       for (const s of targets) { const c = candles(s, BT.tf); if (!c || c.length < 80) continue; const r = runBacktest(c, fn, o); per.push({ sym: s, st: r.stats, bars: c.length }); trades = trades.concat(r.trades.map((t) => ({ ...t, sym: s }))); }
       if (!per.length) { $('#bout', el).innerHTML = '<div class="card muted">No symbol has enough bars (80+) for this timeframe.</div>'; return; }
       trades.sort((a, b) => a.exitT - b.exitT);
       let eq = BT.capital; const curve = [{ t: 0, v: eq }]; for (const t of trades) { eq += t.net; curve.push({ t: t.exitT, v: eq }); }
       const st = summarize(trades, curve, BT.capital); BT.last = { trades, per, st };
-      $('#bout', el).innerHTML = `<h2>${esc(STRATEGIES[BT.strat]?.name || 'Custom')} — ${BT.scope === 'ALL' ? `${per.length} symbols (aggregate of independent runs)` : esc(shortSym(BT.sym))} · ${BT.tf === 'D' ? 'Daily' : '15-min'}</h2>${statGrid(st)}
+      $('#bout', el).innerHTML = `<h2>${esc(STRATEGIES[BT.strat]?.name || 'Custom')} — ${BT.scope === 'ALL' ? `top ${per.length} liquid stocks (aggregate of independent runs)` : esc(shortSym(BT.sym))} · ${BT.tf === 'D' ? 'Daily' : '15-min'}</h2>${statGrid(st)}
       <div class="card" style="margin-top:14px"><h3>Equity curve (net of estimated costs)</h3>${lineSvg(curve, { base: BT.capital, color: st.netTotal >= 0 ? '#22c55e' : '#ef4444' })}</div>
       ${BT.scope === 'ALL' ? `<div class="card scroll" style="margin-top:14px"><h3>By symbol</h3><table><thead><tr><th>Symbol</th><th class="r">Trades</th><th class="r">Win %</th><th class="r">Net P&L</th><th class="r">Max DD</th></tr></thead><tbody>${per.sort((a, b) => b.st.netTotal - a.st.netTotal).map((p) => `<tr><td>${esc(shortSym(p.sym))}</td><td class="r">${p.st.n}</td><td class="r">${p.st.n ? p.st.winRate.toFixed(0) + '%' : '—'}</td><td class="r ${cls(p.st.netTotal)}">${inr(p.st.netTotal)}</td><td class="r dn">${p.st.n ? p.st.maxDDPct.toFixed(1) + '%' : '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}
       <div class="card scroll" style="margin-top:14px"><div class="row between"><h3>Trades (latest 100)</h3><button id="bcsv">Export CSV</button></div><table><thead><tr><th>Symbol</th><th>Dir</th><th>Entry time</th><th class="r">Entry</th><th class="r">Exit</th><th class="r">Qty</th><th class="r">Net</th><th class="r">R</th><th>Exit reason</th></tr></thead><tbody>${trades.slice(-100).reverse().map((t) => `<tr><td>${esc(shortSym(t.sym))}</td><td><span class="badge ${t.dir}">${t.dir}</span></td><td>${ist(t.entryT)}</td><td class="r mono">${num(t.entry)}</td><td class="r mono">${num(t.exit)}</td><td class="r">${t.qty}</td><td class="r ${cls(t.net)}">${inr(t.net)}</td><td class="r">${t.r.toFixed(2)}</td><td class="muted tiny">${esc(t.why)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No trades — the strategy never fired on this data.</td></tr>'}</tbody></table></div>`;

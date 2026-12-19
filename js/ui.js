@@ -1,4 +1,4 @@
-import { S, symbols, meta, shortSym, candles, fresh } from './state.js';
+import { S, symbols, meta, shortSym, candles, fresh, ensure, hasTf } from './state.js';
 import { esc } from './store.js';
 export { esc };
 
@@ -14,7 +14,20 @@ export const chip = (label, level = 'ok') => `<span class="chip ${level}"><i cla
 export const freshChip = (f) => chip(f.label + (f.ageMin != null ? ` · ${ago(Date.now() - f.ageMin * 60000)}` : ''), f.level);
 
 export function symSelect(id, selected) {
-  return `<select id="${id}">${symbols().sort().map((s) => `<option value="${esc(s)}" ${s === selected ? 'selected' : ''}>${esc(shortSym(s))} — ${esc(meta(s).name)}${meta(s).exchange === 'BSE' ? ' [BSE]' : ''}</option>`).join('')}</select>`;
+  const all = symbols().sort();
+  return `<input id="${id}" list="${id}_dl" value="${esc(selected)}" placeholder="type symbol or company" autocomplete="off" style="width:240px"><datalist id="${id}_dl">${all.map((x) => `<option value="${esc(x)}">${esc(meta(x).name)}</option>`).join('')}</datalist>`;
+}
+// resolve what the user typed ("RELIANCE", "reliance.ns") to a known symbol, or null
+export function pickSym(v) {
+  const t = String(v || '').trim().toUpperCase(); if (!t) return null; const all = symbols();
+  return all.includes(t) ? t : all.find((x) => shortSym(x) === t) || null;
+}
+// if price history for these symbols is not loaded yet: show a loader, fetch it, then call again()
+export function needData(el, pairs, again) {
+  const miss = pairs.filter(([s, tf]) => hasTf(s, tf) && !candles(s, tf)); if (!miss.length) return false;
+  el.innerHTML = '<div class="card muted">Loading price history…</div>';
+  ensure(miss).then(again);
+  return true;
 }
 export function tfSelect(id, tf) { return `<select id="${id}"><option value="D" ${tf === 'D' ? 'selected' : ''}>Daily (end-of-day)</option><option value="15m" ${tf === '15m' ? 'selected' : ''}>15-min (delayed)</option></select>`; }
 
@@ -43,4 +56,4 @@ export function statGrid(st) {
   ${cell('Avg reward:risk (realised)', st.avgRR ? st.avgRR.toFixed(2) : '—')}${cell('Expectancy (R)', st.expectancyR.toFixed(2), cls(st.expectancyR))}${cell('Est. costs paid', inr(st.costs))}</div>`;
 }
 export const go = (page, sel) => { if (sel) Object.assign(S.sel, sel); location.hash = page; };
-export { S, symbols, meta, shortSym, candles, fresh };
+export { S, symbols, meta, shortSym, candles, fresh, hasTf };

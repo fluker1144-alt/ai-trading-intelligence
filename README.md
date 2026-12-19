@@ -8,11 +8,13 @@ An **analysis-only** NSE/BSE trading intelligence and learning platform: rule-ba
 
 Live app (after enabling Pages, see below): `https://fluker1144-alt.github.io/ai-trading-intelligence/`
 
-## First-time setup (2 minutes, once)
+## First-time setup (once)
 
-1. **Settings → Pages →** Source: *Deploy from a branch* → Branch: `main`, folder `/ (root)` → Save.
-2. **Actions → “Update market data” → Run workflow.** This fetches the first real data and commits it to `data/`. After that it refreshes itself on a schedule.
-3. Open the Pages URL. Until step 2 has succeeded the app shows “No market data yet” (it never invents prices). You can also import your own OHLCV CSV on **System Health**.
+1. **Actions → “Update market data” → Run workflow** (mode `full`). It downloads the list of **every NSE EQ-series company (~2,000+)**, fetches their real daily candles, fetches 15-minute candles for the ~250 most liquid, pre-computes the scanner and signals, and publishes everything to a **`gh-pages`** branch. (It also starts by itself on every push to `main`.)
+2. **Settings → Pages →** Source: *Deploy from a branch* → Branch: **`gh-pages`**, folder `/ (root)` → Save.
+3. Open the Pages URL. Until step 1 has succeeded the app shows “No market data yet” — it never invents prices.
+
+Data refreshes itself: a light run every 30 min during market hours (liquid stocks, indices, news) and a full run after close (all companies).
 
 ## Feature checklist
 
@@ -24,7 +26,7 @@ Live app (after enabling Pages, see below): `https://fluker1144-alt.github.io/ai
 | Time Machine: causal bar-by-bar replay, practice trading with virtual money, predicted-vs-actual reveal | ✅ built |
 | Algo: MA cross, RSI, MACD, VWAP, breakout, order block, liquidity sweep, multi-indicator, custom builder, backtests | ✅ built, unit-tested |
 | Profit calculator with estimated Indian intraday charges + position sizing | ✅ built, unit-tested |
-| Data: NSE/BSE tickers, indices, OHLCV, news, BSE announcements, freshness labels | ⚠️ implemented, **runs in GitHub Actions — verify after first run** |
+| Data: **all NSE EQ-series companies**, indices, daily OHLCV, 15-min OHLCV (liquid names), news, freshness labels | ✅ running in GitHub Actions (BSE announcements endpoint blocks GitHub — see DATA_SOURCES.md) |
 | Auto-update: scheduled data refresh, signal revalidation, expiry, version-change banner | ✅ built (data refresh needs step 2) |
 | Alerts: new signals, entry, SL, targets, breakouts, sweeps, important news; browser notification + sound | ✅ built (page must be open) |
 | Journal (localStorage + CSV export), System Health, CSV import | ✅ built |
@@ -40,7 +42,7 @@ python3 -m http.server 8080   # then open http://localhost:8080
 
 ## Maintenance
 
-- **Universe**: edit `universe.json` (Yahoo symbols; `.NS` = NSE, `.BO` = BSE). Next workflow run picks it up.
+- **Universe**: downloaded automatically from NSE each run into `universe_all.json`. `universe.json` only holds indices and any extra symbols you want always included (Yahoo symbols; `.NS` = NSE, `.BO` = BSE).
 - **Schedule**: `.github/workflows/update-data.yml` (every 30 min during market hours Mon–Fri, plus after close).
 - **Provider broke?** System Health shows which provider failed and the error; the app keeps the last good data (flagged stale) and stops generating signals from stale feed data. See `DATA_SOURCES.md` for alternatives.
 - **Charges**: rates live in `js/costs.js` (`DEFAULT_COSTS`) — update when your broker/exchange schedule changes.

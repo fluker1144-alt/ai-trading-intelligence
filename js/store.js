@@ -35,20 +35,26 @@ export function parseCSV(text) {
   return { candles: v.candles, dropped: v.dropped, reasons: v.reasons };
 }
 
-// ---- data loading: static JSON written by the GitHub Action ----
+// ---- data loading: static JSON produced by the GitHub Action ----
 async function getJson(name) {
   const res = await fetch(`data/${name}?t=${Date.now()}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   return res.json();
 }
-
 function toCandles(obj) {
-  const out = {}; let dropped = 0;
+  const out = {};
   for (const [sym, v] of Object.entries(obj?.symbols || {})) {
-    const r = validateCandles(v.candles || []); dropped += r.dropped;
+    const r = validateCandles(v.candles || []);
     if (r.candles.length) out[sym] = { ...v, candles: r.candles };
   }
-  return { map: out, dropped, generatedAt: obj?.generatedAt ?? null };
+  return out;
+}
+// Price history is loaded lazily per symbol (the universe has 2,000+ companies).
+export async function loadCandleFile(kind, key, v) {
+  const res = await fetch(`data/${kind}/${encodeURIComponent(key)}.json?v=${v || 0}`);
+  if (!res.ok) throw new Error(`${kind}/${key}: HTTP ${res.status}`);
+  const j = await res.json(); const val = validateCandles(j.candles || []);
+  return { candles: val.candles, dropped: val.dropped, fetchedAt: j.fetchedAt };
 }
 
 export async function loadAll() {
@@ -56,8 +62,8 @@ export async function loadAll() {
   try { result.manifest = await getJson('manifest.json'); } catch (e) { result.manifest = { status: 'error', providers: [] }; result.errors.push(String(e.message)); return result; }
   if (result.manifest.status === 'empty') return result;
   const safe = async (name) => { try { return await getJson(name); } catch (e) { result.errors.push(String(e.message)); return null; } };
-  const [d, i, x, n, a] = await Promise.all([safe('daily.json'), safe('intraday.json'), safe('indices.json'), safe('news.json'), safe('announcements.json')]);
-  result.daily = toCandles(d); result.intra = toCandles(i); result.idx = toCandles(x);
+  const [ix, sc, sg, ind, n, a] = await Promise.all([safe('index.json'), safe('scan.json'), safe('signals.json'), safe('indices.json'), safe('news.json'), safe('announcements.json')]);
+  result.index = ix; result.scan = sc; result.sigs = sg; result.idx = toCandles(ind);
   result.news = n || { items: [] }; result.ann = a || { items: [] };
   return result;
 }

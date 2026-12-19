@@ -2,14 +2,20 @@ name: Update market data
 
 on:
   schedule:
-    # Every 30 min during NSE/BSE hours (09:15–15:30 IST = 03:45–10:00 UTC), Mon–Fri
+    # Every 30 min during NSE/BSE hours (09:15–15:30 IST = 03:45–10:00 UTC), Mon–Fri → light "intraday" run
     - cron: '*/30 3-10 * * 1-5'
-    # One end-of-day refresh after close (17:30 IST)
-    - cron: '0 12 * * 1-5'
-  workflow_dispatch: {}
+    # After close (17:00 IST) → "full" run: every NSE EQ company, daily candles
+    - cron: '30 11 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'full = all companies; intraday = liquid names only'
+        default: full
+        type: choice
+        options: [full, intraday]
   push:
     branches: [main]
-    paths: ['scripts/**', 'universe.json', '.github/workflows/update-data.yml']
+    paths: ['scripts/**', 'js/**', 'universe.json', 'index.html', 'styles.css', '.github/workflows/update-data.yml']
 
 permissions:
   contents: write
@@ -21,7 +27,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,14 +35,30 @@ jobs:
           node-version: 20
       - name: Run tests
         run: npm test
-      - name: Fetch data (no API keys required)
-        run: node scripts/fetch_data.mjs
-        continue-on-error: true   # a provider outage must not block the health report
-      - name: Stamp version
-        run: echo "{\"version\":\"${GITHUB_SHA::7}\",\"builtAt\":$(date +%s)000}" > version.json
-      - name: Commit changes
+      - name: Restore previous data from gh-pages (so light runs can reuse daily candles)
         run: |
-          git config user.name "time-machine-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add data version.json
-          if git diff --cached --quiet; then echo "No changes"; else git commit -m "chore: refresh market data [skip ci]" && git pull --rebase && git push; fi
+          rm -f data/manifest.json
+          if git fetch --depth=1 origin gh-pages 2>/dev/null; then git archive FETCH_HEAD data | tar -x || true; fi
+          ls data | head
+      - name: Decide mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "*/30 3-10 * * 1-5" ]; then echo "m=intraday" >> $GITHUB_OUTPUT;
+          elif [ -n "${{ github.event.inputs.mode }}" ]; then echo "m=${{ github.event.inputs.mode }}" >> $GITHUB_OUTPUT;
+          else echo "m=full" >> $GITHUB_OUTPUT; fi
+      - name: Fetch data and precompute scanner + signals (no API keys needed)
+        run: node scripts/fetch_data.mjs --mode=${{ steps.mode.outputs.m }}
+        continue-on-error: true   # a provider outage must not block publishing the health report
+      - name: Save refreshed NSE company list (small file, changes rarely)
+        run: |
+          git config user.name "time-machine-bot"; git config user.email "actions@users.noreply.github.com"
+          git add universe_all.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then git commit -m "chore: refresh NSE company list [skip ci]" && git pull --rebase && git push; fi
+      - name: Publish site + data to gh-pages (single orphan commit, history never grows)
+        run: |
+          VERSION=$(cat index.html styles.css js/*.js | sha1sum | cut -c1-7)
+          echo "{\"version\":\"$VERSION\",\"builtAt\":$(date +%s)000}" > version.json
+          rm -rf _site && mkdir _site && cp -r index.html styles.css js data version.json _site/ && touch _site/.nojekyll
+          cd _site && git init -q -b gh-pages && git add -A
+          git -c user.name=time-machine-bot -c user.email=actions@users.noreply.github.com commit -q -m "deploy $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages

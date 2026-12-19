@@ -1,5 +1,5 @@
-import { $, $$, esc, num, pct, cls, inr, ist, ago, chip, freshChip, symSelect, tfSelect, noData, S, symbols, meta, shortSym, candles, fresh, go } from './ui.js';
-import { ctx, metrics, saveSettings } from './state.js';
+import { $, $$, esc, num, pct, cls, inr, ist, ago, chip, freshChip, symSelect, pickSym, needData, tfSelect, noData, S, symbols, meta, shortSym, candles, fresh, hasTf, go } from './ui.js';
+import { ctx, scanRows, saveSettings } from './state.js';
 import { Chart, fmtT } from './chart.js';
 import { stateAt, dealingRange, supportResistance } from './smc.js';
 import { tradePlan } from './costs.js';
@@ -48,7 +48,7 @@ export const home = {
     const idx = Object.entries(S.idx);
     const open = S.signals.filter((s) => !s.closed), buy = open.filter((s) => s.direction === 'BUY').length, sell = open.length - buy;
     const top = [...open].sort((a, b) => b.evidenceScore - a.evidenceScore).slice(0, 4);
-    const ms = syms.map((s) => metrics(s, 'D')).filter(Boolean);
+    const ms = scanRows('D');
     const mini = (arr, f) => arr.slice(0, 5).map((m) => `<tr class="click" data-sym="${esc(m.sym)}"><td>${esc(shortSym(m.sym))}</td><td class="r mono">${num(m.ltp)}</td><td class="r ${cls(m.chg)}">${pct(m.chg)}</td><td class="r">${f(m)}</td></tr>`).join('');
     const bull = [...ms].filter((m) => m.score > 0).sort((a, b) => b.score - a.score), bear = [...ms].filter((m) => m.score < 0).sort((a, b) => a.score - b.score);
     const mk = S.news.filter((n) => n.symbol === 'MARKET'); const ag = aggregate(mk);
@@ -56,7 +56,7 @@ export const home = {
     <div class="grid g4" style="margin-bottom:14px">${idx.length ? idx.map(([sym, v]) => { const c = v.candles, l = c[c.length - 1], p = c[c.length - 2]; const ch = p ? (l.c / p.c - 1) * 100 : 0; return `<div class="card"><div class="muted tiny">${esc(v.name)}</div><div class="metric mono">${num(l.c)}</div><div class="${cls(ch)}">${pct(ch)}</div><div class="tiny muted">${ist(l.t).slice(0, 10)} close</div></div>`; }).join('') : `<div class="card muted">No index data available.</div>`}</div>
     <div class="grid g4" style="margin-bottom:14px">
       <div class="card"><div class="muted tiny">OPEN SIGNALS</div><div class="metric">${open.length}</div><div class="tiny"><span class="up">${buy} BUY</span> · <span class="dn">${sell} SELL</span></div></div>
-      <div class="card"><div class="muted tiny">SYMBOLS SCANNED</div><div class="metric">${syms.length}</div><div class="tiny muted">NSE/BSE universe + imports</div></div>
+      <div class="card"><div class="muted tiny">SYMBOLS SCANNED</div><div class="metric">${syms.length}</div><div class="tiny muted">${S.m?.universe ? `${S.m.universe.withIntraday} with 15-min data` : 'imported files'}</div></div>
       <div class="card"><div class="muted tiny">MARKET HEADLINE SENTIMENT</div><div class="metric ${cls(ag.net)}">${ag.n ? pct(ag.net * 100, 0) : '—'}</div><div class="tiny muted">${ag.pos} pos · ${ag.neg} neg · ${ag.neu} neutral (keyword heuristic)</div></div>
       <div class="card"><div class="muted tiny">LAST DATA REFRESH</div><div class="metric" style="font-size:17px">${S.m?.generatedAt ? ago(S.m.generatedAt) : 'imported only'}</div><div class="tiny">${S.m?.status === 'ok' ? chip('providers ok', 'ok') : S.m?.status ? chip(S.m.status, 'warn') : ''}</div></div></div>
     <div class="grid g2"><div><h3>Top signals by evidence</h3><div class="grid">${top.length ? top.map(signalCard).join('') : '<div class="card muted">No open signals right now. A signal needs a weighted evidence score ≥ 4 — many days have none.</div>'}</div></div>
@@ -73,8 +73,10 @@ export const signals = {
   render(el) {
     if (!symbols().length) { el.innerHTML = `<h1>AI Trade Signals</h1>${noData()}`; return; }
     const f = S.sigFilter || (S.sigFilter = { tf: 'all', dir: 'all', closed: false });
-    let list = S.signals.filter((s) => (f.tf === 'all' || s.tf === f.tf) && (f.dir === 'all' || s.direction === f.dir) && (f.closed ? true : !s.closed));
+    const q = (f.q || '').toUpperCase();
+    let list = S.signals.filter((s) => (f.tf === 'all' || s.tf === f.tf) && (f.dir === 'all' || s.direction === f.dir) && (f.closed ? true : !s.closed) && (!q || s.sym.includes(q) || meta(s.sym).name.toUpperCase().includes(q)));
     list.sort((a, b) => b.evidenceScore - a.evidenceScore || b.barT - a.barT);
+    const total = list.length; list = list.slice(0, 40);
     el.innerHTML = `<h1>AI Trade Signals</h1><p class="sub">Rule-based (no LLM): each signal lists the measurable evidence behind it. Entries are triggers, not predictions. No guarantee of profit.</p>
     <div class="card row end" style="margin-bottom:14px">
       <label class="f">Capital ₹<input type="number" id="cap" value="${S.settings.capital}" min="1000" step="1000" style="width:120px"></label>
@@ -82,10 +84,11 @@ export const signals = {
       <label class="f">Timeframe<select id="ftf"><option value="all">All</option><option value="D" ${f.tf === 'D' ? 'selected' : ''}>Daily</option><option value="15m" ${f.tf === '15m' ? 'selected' : ''}>15-min</option></select></label>
       <label class="f">Direction<select id="fdir"><option value="all">All</option><option ${f.dir === 'BUY' ? 'selected' : ''}>BUY</option><option ${f.dir === 'SELL' ? 'selected' : ''}>SELL</option></select></label>
       <label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="fcl" ${f.closed ? 'checked' : ''}> show closed/expired</label>
-      <span class="muted tiny">${list.length} shown · expired signals are removed from the open list automatically</span></div>
+      <label class="f">Search<input id="fq" value="${esc(f.q || '')}" placeholder="symbol / company" style="width:150px"></label>
+      <span class="muted tiny">showing top ${list.length} of ${total} by evidence · expired signals are removed automatically</span></div>
     <div class="grid g2">${list.length ? list.map(signalCard).join('') : '<div class="card muted">No signals match. That is normal — the engine only fires when enough independent evidence lines up.</div>'}</div>`;
-    const sync = () => { S.settings.capital = Math.max(1000, +$('#cap', el).value || 100000); S.settings.riskPct = Math.min(10, Math.max(0.1, +$('#rsk', el).value || 1)); saveSettings(); S.sigFilter = { tf: $('#ftf', el).value, dir: $('#fdir', el).value, closed: $('#fcl', el).checked }; signals.render(el); };
-    ['cap', 'rsk', 'ftf', 'fdir', 'fcl'].forEach((id) => $('#' + id, el).addEventListener('change', sync));
+    const sync = () => { S.settings.capital = Math.max(1000, +$('#cap', el).value || 100000); S.settings.riskPct = Math.min(10, Math.max(0.1, +$('#rsk', el).value || 1)); saveSettings(); S.sigFilter = { tf: $('#ftf', el).value, dir: $('#fdir', el).value, closed: $('#fcl', el).checked, q: $('#fq', el).value.trim() }; signals.render(el); };
+    ['cap', 'rsk', 'ftf', 'fdir', 'fcl', 'fq'].forEach((id) => $('#' + id, el).addEventListener('change', sync));
     bindSignalActions(el);
   },
 };
@@ -103,10 +106,10 @@ export const scanner = {
   live: true, title: 'Live Market Scanner',
   render(el) {
     if (!symbols().length) { el.innerHTML = `<h1>Market Scanner</h1>${noData()}`; return; }
-    const st = S.scan || (S.scan = { cat: 'bull', tf: 'D' });
-    const all = symbols().map((s) => metrics(s, st.tf)).filter(Boolean);
+    const st = S.scanUI || (S.scanUI = { cat: 'bull', tf: 'D' });
+    const all = scanRows(st.tf);
     const cat = SCAN[st.cat]; const rows = all.filter(cat.pick).sort(cat.sort).slice(0, 25);
-    el.innerHTML = `<h1>Market Scanner</h1><p class="sub">${all.length} symbols scanned on ${st.tf === 'D' ? 'daily bars' : '15-min bars (intraday opportunities)'}. Rankings use only the transparent criteria shown below.</p>
+    el.innerHTML = `<h1>Market Scanner</h1><p class="sub">${all.length} companies scanned on ${st.tf === 'D' ? 'daily bars' : '15-min bars (intraday opportunities)'}. Rankings use only the transparent criteria shown below.</p>
     <div class="tabs">${Object.entries(SCAN).map(([k, v]) => `<button class="${k === st.cat ? 'on' : ''}" data-cat="${k}">${v.name}</button>`).join('')}<span style="flex:1"></span><select id="stf"><option value="D" ${st.tf === 'D' ? 'selected' : ''}>Daily</option><option value="15m" ${st.tf === '15m' ? 'selected' : ''}>15-min / intraday</option></select></div>
     <div class="notice info" style="margin-bottom:12px"><b>${cat.name}:</b> ${cat.note}</div>
     <div class="card scroll"><table><thead><tr><th>Symbol</th><th class="r">Last</th><th class="r">Chg</th><th class="r">Vol ×avg</th><th class="r">RSI</th><th class="r">ROC10</th><th>Structure</th><th>Evidence</th><th>Data</th></tr></thead><tbody>
@@ -133,8 +136,9 @@ export function chartData(sym, tf, follow = false) {
 
 function chartPanel(el, mode) {
   if (!symbols().length) { el.innerHTML = `<h1>${mode === 'ob' ? 'Order Block Intelligence' : 'Advanced Charts'}</h1>${noData()}`; return; }
-  const sel = S.sel; if (!sel.sym || !symbols().includes(sel.sym)) sel.sym = symbols().sort()[0];
-  if (!candles(sel.sym, sel.tf)) sel.tf = candles(sel.sym, 'D') ? 'D' : '15m';
+  const sel = S.sel; if (!sel.sym || !symbols().includes(sel.sym)) sel.sym = (S.scan.D[0]?.sym && symbols().includes(S.scan.D[0].sym) ? topFirst() : symbols().sort()[0]);
+  if (!hasTf(sel.sym, sel.tf)) sel.tf = hasTf(sel.sym, 'D') ? 'D' : '15m';
+  if (needData(el, [[sel.sym, sel.tf]], () => chartPanel(el, mode))) return;
   const d = chartData(sel.sym, sel.tf);
   const toggles = [['ob', 'Order blocks'], ['fvg', 'FVG'], ['structure', 'BOS/CHoCH'], ['sweeps', 'Liquidity sweeps'], ['pd', 'Premium/Discount'], ['sr', 'Support/Resistance'], ['ema', 'EMA 20/50'], ['vwap', 'VWAP'], ['vol', 'Volume'], ['mitigated', 'Show mitigated/filled']];
   el.innerHTML = `<h1>${mode === 'ob' ? 'Order Block Intelligence' : 'Advanced Charts'}</h1><p class="sub">Scroll to zoom, drag to pan. SMC labels are heuristics and can be wrong. ${d ? freshChip(fresh(sel.sym, sel.tf)) : ''}</p>
@@ -142,7 +146,7 @@ function chartPanel(el, mode) {
     <div class="row">${toggles.map(([k, n]) => `<label class="tiny"><input type="checkbox" data-ov="${k}"> ${n}</label>`).join('')}</div></div>
   ${d ? `<div class="chartbox"><canvas id="cv"></canvas><div class="tip" id="tip"></div></div>` : '<div class="card muted">Not enough bars for this symbol/timeframe (need 60+).</div>'}
   <div id="obinfo"></div>`;
-  $('#csym', el).addEventListener('change', (e) => { sel.sym = e.target.value; chartPanel(el, mode); });
+  $('#csym', el).addEventListener('change', (e) => { const v = pickSym(e.target.value); if (v) { sel.sym = v; chartPanel(el, mode); } });
   $('#ctf', el).addEventListener('change', (e) => { sel.tf = e.target.value; chartPanel(el, mode); });
   if (!d) return;
   const ch = new Chart($('#cv', el), $('#tip', el));
@@ -162,5 +166,6 @@ function chartPanel(el, mode) {
         <h3 style="margin-top:12px">Liquidity sweeps</h3><table><tbody>${st.sweeps.slice(-5).reverse().map((e) => `<tr><td class="${e.dir === 'bull' ? 'up' : 'dn'}">${e.dir === 'bull' ? 'Sell-side swept' : 'Buy-side swept'}</td><td class="r mono">${num(e.level)}</td><td class="r muted tiny">${fmtT(d.candles[e.at].t, d.intraday)}</td></tr>`).join('') || '<tr><td class="muted">None</td></tr>'}</tbody></table></div></div>`;
   }
 }
+const topFirst = () => { const t = Object.values(S.index).sort((a, b) => b.turn - a.turn)[0]; return t ? t.s : symbols().sort()[0]; };
 export const charts = { title: 'Advanced Charts', render: (el) => chartPanel(el, 'chart') };
 export const orderblocks = { title: 'Order Block Intelligence', render: (el) => chartPanel(el, 'ob') };
