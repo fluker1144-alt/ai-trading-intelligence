@@ -36,11 +36,27 @@ export function parseCSV(text) {
 }
 
 // ---- data loading: static JSON produced by the GitHub Action ----
-async function getJson(name) {
-  const res = await fetch(`data/${name}?t=${Date.now()}`, { cache: 'no-store' });
+// Data lives next to the app (gh-pages site) OR, when the app is served from `main` and has no data of its own,
+// on the gh-pages branch via raw.githubusercontent.com (public repo, CORS-enabled). ?data=<url> overrides for dev.
+let BASE = 'data/', ROOT = '';
+export const dataBase = () => BASE;
+function guessRaw() {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/); const repo = location.pathname.split('/').filter(Boolean)[0];
+  return m && repo ? `https://raw.githubusercontent.com/${m[1]}/${repo}/gh-pages/` : null;
+}
+async function okManifest(url) { try { const r = await fetch(url + 'data/manifest.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return j.status && j.status !== 'empty' ? j : null; } catch { return null; } }
+export async function initBase() {
+  const override = new URLSearchParams(location.search).get('data');
+  const cand = [override, '', guessRaw()].filter((x) => x !== null && x !== undefined);
+  for (const c of cand) { if (await okManifest(c)) { ROOT = c; BASE = c + 'data/'; return c || 'local'; } }
+  ROOT = ''; BASE = 'data/'; return null;
+}
+export async function getJson(name) {
+  const res = await fetch(`${BASE}${name}?t=${Date.now()}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   return res.json();
 }
+export async function getVersion() { const r = await fetch(`${ROOT}version.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); }
 function toCandles(obj) {
   const out = {};
   for (const [sym, v] of Object.entries(obj?.symbols || {})) {
@@ -51,7 +67,7 @@ function toCandles(obj) {
 }
 // Price history is loaded lazily per symbol (the universe has 2,000+ companies).
 export async function loadCandleFile(kind, key, v) {
-  const res = await fetch(`data/${kind}/${encodeURIComponent(key)}.json?v=${v || 0}`);
+  const res = await fetch(`${BASE}${kind}/${encodeURIComponent(key)}.json?v=${v || 0}`);
   if (!res.ok) throw new Error(`${kind}/${key}: HTTP ${res.status}`);
   const j = await res.json(); const val = validateCandles(j.candles || []);
   return { candles: val.candles, dropped: val.dropped, fetchedAt: j.fetchedAt };
@@ -59,6 +75,7 @@ export async function loadCandleFile(kind, key, v) {
 
 export async function loadAll() {
   const result = { errors: [] };
+  await initBase();
   try { result.manifest = await getJson('manifest.json'); } catch (e) { result.manifest = { status: 'error', providers: [] }; result.errors.push(String(e.message)); return result; }
   if (result.manifest.status === 'empty') return result;
   const safe = async (name) => { try { return await getJson(name); } catch (e) { result.errors.push(String(e.message)); return null; } };

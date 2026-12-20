@@ -1,4 +1,5 @@
 import { S, reload, onChange, datasetFresh } from './state.js';
+import { getJson, getVersion } from './store.js';
 import { $, $$, esc, chip, ago, freshChip, fresh, symbols } from './ui.js';
 import { home, signals, scanner, charts, orderblocks } from './views1.js';
 import { timemachine, algo, backtest } from './views2.js';
@@ -38,15 +39,13 @@ onChange(() => { status(); const p = PAGES[current]; if (p?.live && !(document.a
 // ---- automatic updates: data every 5 min, new app version every 10 min ----
 async function checkData() {
   try {
-    const r = await fetch(`data/manifest.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
-    const m = await r.json();
+    const m = await getJson('manifest.json');
     if (m.generatedAt !== S.m?.generatedAt || m.status !== S.m?.status) await reload();
   } catch (e) { S.loadErrors = [`manifest check failed: ${e.message}`]; status(); }
 }
 async function checkVersion() {
   try {
-    const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) return;
-    const v = (await r.json()).version; if (!S.version) S.version = v; else if (v !== S.version) S.updateReady = true; status();
+    const v = (await getVersion()).version; if (!S.version) S.version = v; else if (v !== S.version) S.updateReady = true; status();
   } catch { /* offline: ignore */ }
 }
 setInterval(checkData, 5 * 60000); setInterval(checkVersion, 10 * 60000); setInterval(status, 60000);
