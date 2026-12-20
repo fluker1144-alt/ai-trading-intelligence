@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: update-data
@@ -61,6 +62,18 @@ jobs:
           git config user.name "time-machine-bot"; git config user.email "actions@users.noreply.github.com"
           git add universe_all.json 2>/dev/null || true
           if ! git diff --cached --quiet; then git commit -m "chore: refresh NSE company list [skip ci]" && git pull --rebase && git push; fi
+      - name: Point GitHub Pages at the gh-pages branch (best effort; logged to data/pages.log)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "== current pages config =="; gh api repos/${{ github.repository }}/pages 2>&1 | head -c 600; echo
+            echo "== set source gh-pages (update) =="; gh api -X PUT repos/${{ github.repository }}/pages -f "source[branch]=gh-pages" -f "source[path]=/" 2>&1 | head -c 400; echo
+            echo "== create (if none) =="; gh api -X POST repos/${{ github.repository }}/pages -f "source[branch]=gh-pages" -f "source[path]=/" 2>&1 | head -c 400; echo
+          } > data/pages.log 2>&1 || true
+          cat data/pages.log
       - name: Publish site + data to gh-pages (single orphan commit, history never grows)
         if: always()
         run: |
