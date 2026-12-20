@@ -25,15 +25,20 @@ const rootDir = () => process.env.TM_ROOT_DIR || ROOT;
 async function readJson(p, fb) { try { return JSON.parse(await readFile(p, 'utf8')); } catch { return fb; } }
 async function writeJson(p, obj) { await mkdir(dirname(p), { recursive: true }); await writeFile(p, JSON.stringify(obj)); }
 
-async function getText(url, headers = {}, tries = 4) {
+let penalty = 0; // adaptive delay (ms) added before every request after rate-limit responses
+let deadline = Infinity;
+const expired = (d = deadline) => now() > d;
+async function getText(url, headers = {}, tries = 3) {
   let err;
   for (let k = 0; k < tries; k++) {
     try {
+      if (penalty) await sleep(penalty);
       const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000);
       const res = await fetch(url, { headers: { 'user-agent': UA, accept: '*/*', ...headers }, signal: ctl.signal });
       clearTimeout(to);
-      if (res.status === 429) { await sleep(4000 * (k + 1)); throw new Error('HTTP 429 (rate limited)'); }
+      if (res.status === 429) { penalty = Math.min(penalty + 300, 3000); await sleep(2500 * (k + 1)); throw new Error('HTTP 429 (rate limited)'); }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      penalty = Math.max(0, penalty - 25);
       return await res.text();
     } catch (e) { err = e; if (/HTTP 404/.test(String(e.message))) break; await sleep(700 * (k + 1)); }
   }
@@ -92,9 +97,10 @@ export function parseYahoo(json) {
 }
 const yahooUrl = (s, range, interval) => `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=${range}&interval=${interval}&includePrePost=false`;
 
-async function fetchBatch({ stocks, kind, range, interval, label, min = 5 }) {
-  const dir = join(dataDir(), kind); const errors = []; let ok = 0; const total = stocks.length;
-  await pool(stocks, 8, async (s) => {
+async function fetchBatch({ stocks, kind, range, interval, label, min = 5, until = deadline }) {
+  const dir = join(dataDir(), kind); const errors = []; let ok = 0, skipped = 0; const total = stocks.length;
+  await pool(stocks, 5, async (s) => {
+    if (expired(until)) { skipped++; return; }
     try {
       const p = parseYahoo(JSON.parse(await getText(yahooUrl(s.symbol, range, interval))));
       if (p.candles.length < min) throw new Error('too few valid candles');
@@ -103,8 +109,8 @@ async function fetchBatch({ stocks, kind, range, interval, label, min = 5 }) {
     } catch (e) { errors.push({ symbol: s.symbol, error: String(e.message || e) }); }
     await sleep(60);
   });
-  console.log(`[${label}] ok=${ok}/${total} errors=${errors.length}`);
-  return { name: `Yahoo Finance ${label}`, ok: ok > 0, okCount: ok, total, errors: errors.slice(0, 8), failed: errors.length, lastSuccess: ok > 0 ? now() : null };
+  console.log(`[${label}] ok=${ok}/${total} errors=${errors.length} skipped(time budget)=${skipped} penalty=${penalty}ms`);
+  return { name: `Yahoo Finance ${label}`, ok: ok > 0 || total === 0, okCount: ok, total, errors: errors.slice(0, 8), failed: errors.length, skipped, lastSuccess: ok > 0 ? now() : null };
 }
 
 async function fetchIndices(list) {
@@ -181,7 +187,21 @@ export function analyseSymbol(sym, tf, c, nowMs = now()) {
   return { row: { ...roundRow(m), stale }, signals: open };
 }
 
+// Which daily files need (re)fetching: missing first, priority names first, then oldest. Incremental across runs.
+async function dailyTargets(stocks, maxAgeMs, priority, onlyMissing = false) {
+  const out = [];
+  for (const s of stocks) {
+    const j = await readJson(join(dataDir(), 'd', `${keyOf(s.symbol)}.json`), null);
+    const age = j?.fetchedAt ? now() - j.fetchedAt : Infinity;
+    if (onlyMissing ? age === Infinity : age > maxAgeMs) out.push({ s, age, p: priority.has(s.symbol) ? 0 : 1 });
+  }
+  out.sort((a, b) => a.p - b.p || (a.age === Infinity ? -1 : 0) - (b.age === Infinity ? -1 : 0) || b.age - a.age);
+  return out.map((x) => x.s);
+}
+
 export async function main({ mode = 'full' } = {}) {
+  const T0 = now(), budget = (process.env.TM_BUDGET_MIN === undefined ? 35 : Number(process.env.TM_BUDGET_MIN)) * 60000;
+  deadline = T0 + budget; penalty = 0;
   const uni = JSON.parse(await readFile(join(rootDir(), 'universe.json'), 'utf8'));
   await mkdir(join(dataDir(), 'd'), { recursive: true }); await mkdir(join(dataDir(), 'i'), { recursive: true });
   const prevManifest = await readJson(join(dataDir(), 'manifest.json'), {});
@@ -193,7 +213,8 @@ export async function main({ mode = 'full' } = {}) {
   providers.push(await fetchIndices(uni.indices));
 
   const byKey = new Map(stocks.map((s) => [keyOf(s.symbol), s]));
-  if (mode === 'full') providers.push(await fetchBatch({ stocks, kind: 'd', range: '1y', interval: '1d', label: 'daily (all NSE EQ)', min: 30 }));
+  const priority = new Set(uni.stocks.map((x) => x.symbol));
+  if (mode === 'full') providers.push(await fetchBatch({ stocks: await dailyTargets(stocks, 16 * 3600000, priority), kind: 'd', range: '1y', interval: '1d', label: 'daily (all NSE EQ, incremental)', min: 30, until: T0 + budget * 0.65 }));
 
   // pass 1: index from daily files on disk
   const entries = [];
@@ -204,8 +225,11 @@ export async function main({ mode = 'full' } = {}) {
   }
   const liquid = entries.filter((e) => freshness(e.dT, 'D').level !== 'bad').sort((a, b) => b.turn - a.turn).slice(0, Number(process.env.TM_LIQUID || 250));
   const liqStocks = liquid.map((e) => byKey.get(e.k));
-  if (mode === 'intraday') providers.push(await fetchBatch({ stocks: liqStocks, kind: 'd', range: '1y', interval: '1d', label: 'daily (liquid refresh)', min: 30 }));
-  providers.push(await fetchBatch({ stocks: liqStocks, kind: 'i', range: '1mo', interval: '15m', label: `intraday 15m (top ${liqStocks.length} liquid)`, min: 30 }));
+  if (mode === 'intraday') {
+    providers.push(await fetchBatch({ stocks: liqStocks, kind: 'd', range: '1y', interval: '1d', label: 'daily (liquid refresh)', min: 30, until: T0 + budget * 0.4 }));
+    providers.push(await fetchBatch({ stocks: await dailyTargets(stocks, 0, priority, true), kind: 'd', range: '1y', interval: '1d', label: 'daily (backfill missing)', min: 30, until: T0 + budget * 0.6 }));
+  }
+  providers.push(await fetchBatch({ stocks: liqStocks, kind: 'i', range: '1mo', interval: '15m', label: `intraday 15m (top ${liqStocks.length} liquid)`, min: 30, until: T0 + budget * 0.85 }));
   providers.push(await fetchNews(liqStocks.slice(0, 60)));
   providers.push(await fetchAnnouncements());
 
@@ -221,10 +245,10 @@ export async function main({ mode = 'full' } = {}) {
   await writeJson(join(dataDir(), 'index.json'), { generatedAt: gen, symbols: entries });
   await writeJson(join(dataDir(), 'scan.json'), { generatedAt: gen, ...scan });
   await writeJson(join(dataDir(), 'signals.json'), { generatedAt: gen, signals });
-  const anyOk = providers.some((p) => p.ok && /Yahoo/.test(p.name)) || entries.length > 0;
+  const anyOk = entries.length > 0; // status ok only if real price data exists
   const manifest = {
     status: anyOk ? 'ok' : 'error', mode, generatedAt: gen, previousGeneratedAt: prevManifest.generatedAt ?? null,
-    universe: { requested: stocks.length, loaded: entries.length, withIntraday: intraSet.size, signals: signals.length, source },
+    universe: { requested: stocks.length, loaded: entries.length, withIntraday: intraSet.size, signals: signals.length, source, partial: entries.length < stocks.length * 0.98, elapsedSec: Math.round((now() - T0) / 1000) },
     providers, notes: 'Yahoo data is unofficial and typically delayed ~15 min (NSE) — never labelled live. Daily bars are end-of-day.',
   };
   await writeJson(join(dataDir(), 'manifest.json'), manifest);

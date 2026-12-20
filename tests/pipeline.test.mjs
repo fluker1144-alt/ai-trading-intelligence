@@ -71,3 +71,16 @@ test('pipeline end-to-end: universe → files → index/scan/signals/manifest', 
     const m2 = await main({ mode: 'intraday' }); assert.equal(m2.mode, 'intraday'); assert.equal(m2.status, 'ok');
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('pipeline survives an exhausted time budget (publishes what exists, never crashes)', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'tm-root-')), data = await mkdtemp(join(tmpdir(), 'tm-data-'));
+  process.env.TM_ROOT_DIR = root; process.env.TM_DATA_DIR = data; process.env.TM_BUDGET_MIN = '0';
+  await writeFile(join(root, 'universe.json'), JSON.stringify({ indices: [], stocks: [{ symbol: 'A.NS', name: 'A', exchange: 'NSE' }] }));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u) => (String(u).includes('EQUITY_L') ? new Response('nope', { status: 403 }) : new Response('{}', { status: 500 }));
+  try {
+    const m = await main({ mode: 'full' });
+    assert.equal(m.universe.loaded, 0); assert.equal(m.status, 'error');   // honest: nothing fetched, nothing invented
+    assert.match(m.universe.source, /fallback|cached/);
+  } finally { globalThis.fetch = realFetch; delete process.env.TM_BUDGET_MIN; process.exitCode = 0; }
+});
