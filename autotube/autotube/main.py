@@ -1,0 +1,57 @@
+"""Daily entry point:  python -m autotube.main [--dry-run] [--topic "..."]"""
+import argparse, json, os, sys, datetime
+from . import config, trends, scriptgen, render, youtube
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STATE = os.path.join(ROOT, "data", "state.json")
+
+
+def load_state():
+    try:
+        with open(STATE, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {"done": []}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true", help="make the video but do not upload")
+    ap.add_argument("--topic", help="skip trend lookup and use this topic")
+    ap.add_argument("--out", default=os.path.join(ROOT, "out"))
+    a = ap.parse_args()
+
+    state = load_state()
+    done = [d["topic"] for d in state["done"]]
+    topic = ({"topic": a.topic, "context": "", "traffic": "", "source": "manual"} if a.topic
+             else trends.pick_topic(done))
+    print(f"[topic] {topic['topic']}  (from {topic['source']})")
+
+    script = scriptgen.generate(topic)
+    print(f"[script] writer={script['writer']} hook_score={script['hook_score']} title={script['title']!r}")
+    os.makedirs(a.out, exist_ok=True)
+    stamp = datetime.date.today().isoformat()
+    res = render.build(script, os.path.join(a.out, "work"), os.path.join(a.out, f"{stamp}.mp4"),
+                       render.seed_for(topic["topic"]))
+    with open(os.path.join(a.out, f"{stamp}.json"), "w", encoding="utf-8") as f:
+        json.dump(script, f, ensure_ascii=False, indent=2)
+    print(f"[render] {res['video']} ({res['seconds']:.1f}s)")
+
+    if a.dry_run:
+        print("[upload] skipped (dry run)")
+        return 0
+    missing = [k for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN") if not getattr(config, k)]
+    if missing:
+        print(f"[upload] FAILED: missing secrets {missing}. See README step 3.")
+        return 2
+    vid = youtube.upload(res["video"], script, res["thumb"])
+    print(f"[upload] done https://youtube.com/watch?v={vid}")
+    state["done"].append({"topic": topic["topic"], "date": stamp, "video_id": vid})
+    state["done"] = state["done"][-400:]
+    with open(STATE, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=1, ensure_ascii=False)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

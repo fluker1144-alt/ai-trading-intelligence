@@ -1,0 +1,91 @@
+name: AutoTube daily video
+
+on:
+  schedule:
+    - cron: "30 2 * * *"      # 02:30 UTC = 08:00 IST. Change freely.
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Make the video but do not upload"
+        type: boolean
+        default: true
+      topic:
+        description: "Optional: force a topic instead of the trend"
+        required: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency: autotube-daily
+
+defaults:
+  run:
+    working-directory: autotube
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: autotube/requirements.txt
+
+      - name: System packages (ffmpeg, offline voice fallback, fonts)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core fonts-noto-core
+
+      - name: Python packages
+        run: pip install -r requirements.txt
+
+      - name: Make and upload
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          TREND_GEO: ${{ vars.TREND_GEO }}
+          NICHE: ${{ vars.NICHE }}
+          LANGUAGE: ${{ vars.LANGUAGE }}
+          TTS_VOICE: ${{ vars.TTS_VOICE }}
+          VIDEO_FORMAT: ${{ vars.VIDEO_FORMAT }}
+          TARGET_SECONDS: ${{ vars.TARGET_SECONDS }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+          YT_CATEGORY: ${{ vars.YT_CATEGORY }}
+          TOPIC: ${{ github.event.inputs.topic }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'true' }}
+        run: |
+          ARGS=""
+          [ "$DRY" = "true" ] && ARGS="$ARGS --dry-run"
+          if [ -n "$TOPIC" ]; then python -m autotube.main $ARGS --topic "$TOPIC"; else python -m autotube.main $ARGS; fi
+
+      - name: Keep the video as a downloadable file for 7 days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: |
+            autotube/out/*.mp4
+            autotube/out/*.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Remember today's topic (avoids repeats)
+        run: |
+          git config user.name "autotube-bot"
+          git config user.email "autotube-bot@users.noreply.github.com"
+          git add data/state.json
+          git diff --cached --quiet || (git commit -m "state: record uploaded topic [skip ci]" && git pull --rebase -q && git push)
+
+      - name: Keep the schedule alive (GitHub pauses schedules after 60 days of repo inactivity)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/autotube-daily.yml/enable" || true

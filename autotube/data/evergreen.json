@@ -1,0 +1,12 @@
+[
+  {"topic": "Why UPI became the world's most used real-time payment system", "context": "UPI processes billions of transactions every month in India."},
+  {"topic": "How GPS works without ever knowing where you are", "context": "GPS satellites broadcast time signals; your phone calculates its own position from them."},
+  {"topic": "Why airplane mode exists", "context": "It switches off radio transmitters such as cellular, Wi-Fi and Bluetooth."},
+  {"topic": "The compound interest effect explained in 45 seconds", "context": "Interest earned on interest grows money faster than simple interest over long periods."},
+  {"topic": "Why your phone battery drains faster in the cold", "context": "Low temperatures slow the chemical reactions inside lithium-ion batteries."},
+  {"topic": "How a password manager keeps you safer", "context": "Unique, long passwords for every site limit the damage when one site is breached."},
+  {"topic": "What really happens when you press the power button", "context": "Firmware starts, hardware is checked, then the operating system is loaded into memory."},
+  {"topic": "Why the sky is blue and sunsets are red", "context": "Air scatters short blue wavelengths more than long red ones (Rayleigh scattering)."},
+  {"topic": "How search engines find a page in less than a second", "context": "They crawl pages ahead of time and store an index that is searched, not the live web."},
+  {"topic": "Why the 50-30-20 budget rule is a good starting point", "context": "Roughly 50% needs, 30% wants, 20% savings, adjusted to your own situation."}
+]
