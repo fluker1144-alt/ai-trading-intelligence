@@ -110,7 +110,7 @@ async function fetchBatch({ stocks, kind, range, interval, label, min = 5, until
     await sleep(60);
   });
   console.log(`[${label}] ok=${ok}/${total} errors=${errors.length} skipped(time budget)=${skipped} penalty=${penalty}ms`);
-  return { name: `Yahoo Finance ${label}`, ok: ok > 0 || total === 0, okCount: ok, total, errors: errors.slice(0, 8), failed: errors.length, skipped, lastSuccess: ok > 0 ? now() : null };
+  return { name: `Yahoo Finance ${label}`, ok: ok > 0 || total === 0 || (errors.length > 0 && errors.every((e) => /too few valid candles/.test(e.error || ''))), okCount: ok, total, errors: errors.slice(0, 8), failed: errors.length, skipped, lastSuccess: ok > 0 ? now() : null };
 }
 
 async function fetchIndices(list) {
@@ -161,10 +161,10 @@ async function fetchAnnouncements() {
     const items = (j.Table || []).slice(0, 60).map((x) => ({ code: String(x.SCRIP_CD || ''), company: x.SLONGNAME || '', subject: x.NEWSSUB || x.HEADLINE || '', t: Date.parse(x.NEWS_DT || x.DissemDT || '') || null, link: x.ATTACHMENTNAME ? `https://www.bseindia.com/xml-data/corpfiling/AttachLive/${x.ATTACHMENTNAME}` : null }));
     if (!items.length) throw new Error('empty response');
     await writeJson(join(dataDir(), 'announcements.json'), { source: 'BSE India corporate announcements (public API)', generatedAt: now(), items });
-    return { name: 'BSE announcements', ok: true, okCount: items.length, total: 1, errors: [], lastSuccess: now() };
+    return { name: 'BSE announcements (optional)', optional: true, ok: true, okCount: items.length, total: 1, errors: [], lastSuccess: now() };
   } catch (e) {
     await writeJson(join(dataDir(), 'announcements.json'), { ...prev, stale: true });
-    return { name: 'BSE announcements', ok: false, okCount: 0, total: 1, errors: [{ error: String(e.message || e) }], lastSuccess: prev.generatedAt ?? null };
+    return { name: 'BSE announcements (optional)', optional: true, ok: false, okCount: 0, total: 1, errors: [{ error: String(e.message || e) }], lastSuccess: prev.generatedAt ?? null };
   }
 }
 

@@ -24,7 +24,7 @@ function show() {
 }
 function status() {
   const m = S.m, syms = symbols();
-  const prov = m?.providers?.filter((p) => !p.ok).length || 0;
+  const prov = m?.providers?.filter((p) => !p.ok && !p.optional).length || 0;
   $('#status').innerHTML = `${marketOpenIST() ? chip('NSE/BSE session open', 'warn') : chip('Market closed', 'ok')}${syms.length ? chip(`${syms.length} symbols`, 'ok') : chip('No data', 'bad')}${m?.generatedAt ? chip(`data ${ago(m.generatedAt)}`, Date.now() - m.generatedAt > 26 * 3600000 ? 'bad' : 'ok') : ''}${prov ? chip(`${prov} provider issue${prov > 1 ? 's' : ''}`, 'bad') : ''}<span class="tiny muted">delayed / end-of-day data — not live</span>`;
   $('#banner').innerHTML = S.updateReady ? `<div class="notice info" style="margin:10px 20px"><b>A new version of the app is available.</b> <button id="upd">Reload now</button></div>` : '';
   $('#upd')?.addEventListener('click', () => location.reload());

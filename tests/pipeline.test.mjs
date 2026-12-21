@@ -63,7 +63,7 @@ test('pipeline end-to-end: universe → files → index/scan/signals/manifest', 
     assert.ok(sg.length > 0); assert.equal(new Set(sg.map((s) => s.id)).size, sg.length);
     const keys = sg.map((s) => `${s.sym}|${s.tf}|${s.direction}`); assert.equal(new Set(keys).size, keys.length, 'one open signal per sym/tf/dir');
     assert.ok(sg.every((s) => !s.closed && s.entry > 0 && s.stop > 0));
-    const ann = m.providers.find((p) => p.name === 'BSE announcements'); assert.equal(ann.ok, false); assert.match(ann.errors[0].error, /403/);
+    const ann = m.providers.find((p) => p.name.startsWith('BSE announcements')); assert.equal(ann.ok, false); assert.match(ann.errors[0].error, /403/);
     assert.ok(m.providers.find((p) => p.name === 'Google News RSS').ok);
     assert.equal(m.universe.requested, N + 1); assert.match(m.universe.source, /NSE equity list/);
     const ua = JSON.parse(await readFile(join(root, 'universe_all.json'), 'utf8')); assert.equal(ua.stocks.length, N);

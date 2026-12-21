@@ -74,6 +74,15 @@ jobs:
             echo "== create (if none) =="; gh api -X POST repos/${{ github.repository }}/pages -f "source[branch]=gh-pages" -f "source[path]=/" 2>&1 | head -c 400; echo
           } > data/pages.log 2>&1 || true
           cat data/pages.log
+      - name: Keep scheduled runs alive (GitHub pauses schedules after 60 days without commits)
+        if: always()
+        run: |
+          last=$(git log -1 --format=%ct origin/main 2>/dev/null || git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $(( 30*86400 )) ]; then
+            git config user.name time-machine-bot; git config user.email actions@users.noreply.github.com
+            git fetch -q origin main && git checkout -q main 2>/dev/null || true
+            git commit --allow-empty -qm "keepalive: monthly activity so scheduled updates stay enabled" && git push -q origin HEAD:main || true
+          fi
       - name: Publish site + data to gh-pages (single orphan commit, history never grows)
         if: always()
         run: |
