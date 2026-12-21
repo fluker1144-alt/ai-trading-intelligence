@@ -14,7 +14,7 @@ Live app (after enabling Pages, see below): `https://fluker1144-alt.github.io/ai
 2. **Settings → Pages →** Source: *Deploy from a branch* → Branch: **`gh-pages`**, folder `/ (root)` → Save.
 3. Open the Pages URL. Until step 1 has succeeded the app shows “No market data yet” — it never invents prices.
 
-Data refreshes itself: a light run every 30 min during market hours (liquid stocks, indices, news) and a full run after close (all companies).
+Data refreshes itself: a light run every 15 min during market hours (liquid stocks, indices, news) and a full run after close (all companies).
 
 ## Feature checklist
 
@@ -43,7 +43,7 @@ python3 -m http.server 8080   # then open http://localhost:8080
 ## Maintenance
 
 - **Universe**: downloaded automatically from NSE each run into `universe_all.json`. `universe.json` only holds indices and any extra symbols you want always included (Yahoo symbols; `.NS` = NSE, `.BO` = BSE).
-- **Schedule**: `.github/workflows/update-data.yml` (every 30 min during market hours Mon–Fri, plus after close).
+- **Schedule**: `.github/workflows/update-data.yml` (every 15 min during market hours Mon–Fri, plus after close).
 - **Provider broke?** System Health shows which provider failed and the error; the app keeps the last good data (flagged stale) and stops generating signals from stale feed data. See `DATA_SOURCES.md` for alternatives.
 - **Charges**: rates live in `js/costs.js` (`DEFAULT_COSTS`) — update when your broker/exchange schedule changes.
 - **Signal rules/weights**: `js/signals.js` (`evaluate`). Any change should keep `npm test` green, especially the no-look-ahead tests.

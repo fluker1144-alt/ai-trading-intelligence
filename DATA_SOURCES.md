@@ -5,7 +5,7 @@ Everything is fetched **server-side by GitHub Actions** (`scripts/fetch_data.mjs
 | Data | Provider | Endpoint | Cadence | Label in app | Risk |
 |---|---|---|---|---|---|
 | Company list (every NSE EQ-series company) | NSE equity list CSV | `nsearchives.nseindia.com/content/equities/EQUITY_L.csv` | each run (cached in `universe_all.json` if download fails) | n/a | NSE may block cloud IPs — the cached list is then used. |
-| Daily OHLCV (1y), indices | Yahoo Finance (unofficial chart API) | `query1.finance.yahoo.com/v8/finance/chart/<SYMBOL>` | every 30 min in market hours + after close | **END-OF-DAY** | Unofficial; can change, block or rate-limit without notice. |
+| Daily OHLCV (1y), indices | Yahoo Finance (unofficial chart API) | `query1.finance.yahoo.com/v8/finance/chart/<SYMBOL>` | every 15 min in market hours + after close | **END-OF-DAY** | Unofficial; can change, block or rate-limit without notice. |
 | 15-min OHLCV (1 month, top ~250 by traded value) | same | same, `interval=15m` | same | **DELAYED (~15 min, unofficial)** | same; typically ≈15 min delayed for Indian exchanges |
 | Company / market headlines | Google News RSS | `news.google.com/rss/search?q=…` | same | headline + source + age | Publishers own the content; links only. May rate-limit. |
 | Corporate announcements | BSE India public API | `api.bseindia.com/BseIndiaAPI/api/AnnSubCategoryGetData/w` | same | announcements list | May block automated clients — failure is shown in System Health. |

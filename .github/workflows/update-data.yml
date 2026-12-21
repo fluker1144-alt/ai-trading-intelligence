@@ -3,7 +3,7 @@ name: Update market data
 on:
   schedule:
     # Every 30 min during NSE/BSE hours (09:15–15:30 IST = 03:45–10:00 UTC), Mon–Fri → light "intraday" run
-    - cron: '*/30 3-10 * * 1-5'
+    - cron: '*/15 3-10 * * 1-5'
     # After close (17:00 IST) → "full" run: every NSE EQ company, daily candles
     - cron: '30 11 * * 1-5'
   workflow_dispatch:
@@ -46,7 +46,7 @@ jobs:
       - name: Decide mode
         id: mode
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "*/30 3-10 * * 1-5" ]; then echo "m=intraday" >> $GITHUB_OUTPUT;
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "*/15 3-10 * * 1-5" ]; then echo "m=intraday" >> $GITHUB_OUTPUT;
           elif [ -n "${{ github.event.inputs.mode }}" ]; then echo "m=${{ github.event.inputs.mode }}" >> $GITHUB_OUTPUT;
           else echo "m=full" >> $GITHUB_OUTPUT; fi
       - name: Fetch data and precompute scanner + signals (no API keys needed)
