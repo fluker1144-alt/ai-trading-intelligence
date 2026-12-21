@@ -1,3 +1,4 @@
+import { download, csvCell } from './ui.js';
 import { $, $$, esc, num, pct, cls, inr, ist, ago, chip, freshChip, symSelect, pickSym, needData, tfSelect, noData, S, symbols, meta, shortSym, candles, fresh, hasTf, go } from './ui.js';
 import { ctx, scanRows, saveSettings } from './state.js';
 import { Chart, fmtT } from './chart.js';
@@ -52,6 +53,10 @@ export const home = {
     const mini = (arr, f) => arr.slice(0, 5).map((m) => `<tr class="click" data-sym="${esc(m.sym)}"><td>${esc(shortSym(m.sym))}</td><td class="r mono">${num(m.ltp)}</td><td class="r ${cls(m.chg)}">${pct(m.chg)}</td><td class="r">${f(m)}</td></tr>`).join('');
     const bull = [...ms].filter((m) => m.score > 0).sort((a, b) => b.score - a.score), bear = [...ms].filter((m) => m.score < 0).sort((a, b) => a.score - b.score);
     const mk = S.news.filter((n) => n.symbol === 'MARKET'); const ag = aggregate(mk);
+    const planRows = [...open].filter((x) => x.tf === 'D' && (x.status === 'pending' || x.status === 'active')).sort((a, b) => b.evidenceScore - a.evidenceScore).slice(0, 15);
+    const planHtml = `<div class="card scroll" style="margin-bottom:14px"><div class="row between"><h3>Pre-market plan — next-session levels</h3><button class="btn" id="planCsv">Download CSV</button></div>
+      <p class="tiny muted">Computed from the last completed daily candle (${S.m?.generatedAt ? 'data ' + ago(S.m.generatedAt) : ''}). Entry is a trigger: act only if price reaches it after the open, and skip if it gaps far beyond it. Rule-based setups, not predictions — no guarantee of profit.</p>
+      ${planRows.length ? `<table><thead><tr><th>Stock</th><th>Side</th><th class="r">Entry</th><th class="r">Stop-loss</th><th class="r">T1</th><th class="r">T2</th><th class="r">T3</th><th class="r">Evidence</th></tr></thead><tbody>${planRows.map((x) => `<tr class="click" data-sym="${esc(x.sym)}"><td>${esc(shortSym(x.sym))}</td><td><span class="badge ${x.direction}">${x.direction}</span></td><td class="r mono">${num(x.entry)}</td><td class="r mono dn">${num(x.stop)}</td>${[0, 1, 2].map((i) => `<td class="r mono up">${num(x.targets[i])}</td>`).join('')}<td class="r">${x.evidenceScore}</td></tr>`).join('')}</tbody></table>` : '<div class="muted">No pending daily signals right now.</div>'}</div>`;
     el.innerHTML = `<h1>Home Dashboard</h1><p class="sub">Analysis-only. Prices are delayed/end-of-day from a free unofficial source — never real-time. No orders are ever sent.</p>
     <div class="grid g4" style="margin-bottom:14px">${idx.length ? idx.map(([sym, v]) => { const c = v.candles, l = c[c.length - 1], p = c[c.length - 2]; const ch = p ? (l.c / p.c - 1) * 100 : 0; return `<div class="card"><div class="muted tiny">${esc(v.name)}</div><div class="metric mono">${num(l.c)}</div><div class="${cls(ch)}">${pct(ch)}</div><div class="tiny muted">${ist(l.t).slice(0, 10)} close</div></div>`; }).join('') : `<div class="card muted">No index data available.</div>`}</div>
     <div class="grid g4" style="margin-bottom:14px">
@@ -59,11 +64,13 @@ export const home = {
       <div class="card"><div class="muted tiny">SYMBOLS SCANNED</div><div class="metric">${syms.length}</div><div class="tiny muted">${S.m?.universe ? `${S.m.universe.withIntraday} with 15-min data` : 'imported files'}</div></div>
       <div class="card"><div class="muted tiny">MARKET HEADLINE SENTIMENT</div><div class="metric ${cls(ag.net)}">${ag.n ? pct(ag.net * 100, 0) : '—'}</div><div class="tiny muted">${ag.pos} pos · ${ag.neg} neg · ${ag.neu} neutral (keyword heuristic)</div></div>
       <div class="card"><div class="muted tiny">LAST DATA REFRESH</div><div class="metric" style="font-size:17px">${S.m?.generatedAt ? ago(S.m.generatedAt) : 'imported only'}</div><div class="tiny">${S.m?.status === 'ok' ? chip('providers ok', 'ok') : S.m?.status ? chip(S.m.status, 'warn') : ''}</div></div></div>
+    ${planHtml}
     <div class="grid g2"><div><h3>Top signals by evidence</h3><div class="grid">${top.length ? top.map(signalCard).join('') : '<div class="card muted">No open signals right now. A signal needs a weighted evidence score ≥ 4 — many days have none.</div>'}</div></div>
     <div class="grid" style="align-content:start"><div class="card"><h3 class="up">Top bullish (daily)</h3><table><tbody>${mini(bull, (m) => `${m.evidence}%`)}</tbody></table></div>
     <div class="card"><h3 class="dn">Top bearish (daily)</h3><table><tbody>${mini(bear, (m) => `${m.evidence}%`)}</tbody></table></div>
     <div class="card"><h3>Latest alerts</h3>${S.alerts.slice(0, 6).map((a) => `<div class="alertitem ${esc(a.type)}"><b>${esc(a.title)}</b><div class="tiny muted">${esc(a.body)} · ${ago(a.at)}</div></div>`).join('') || '<div class="muted tiny">No alerts yet.</div>'}</div></div></div>`;
     bindSignalActions(el);
+    $('#planCsv', el)?.addEventListener('click', () => download('premarket-plan.csv', ['Stock,Side,Entry,StopLoss,T1,T2,T3,Evidence', ...planRows.map((x) => [shortSym(x.sym), x.direction, x.entry, x.stop, ...x.targets.slice(0, 3), x.evidenceScore].map(csvCell).join(','))].join('\n')));
     $$('tr[data-sym]', el).forEach((r) => r.addEventListener('click', () => go('charts', { sym: r.dataset.sym, tf: 'D' })));
   },
 };
