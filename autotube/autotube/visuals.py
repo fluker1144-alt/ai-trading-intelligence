@@ -73,8 +73,34 @@ def pexels(query, out):
         return None
 
 
+def ai_image(prompt, seed, out):
+    """AI-generated artwork from the free Pollinations service (no key). Any failure returns None."""
+    if config.VISUALS not in ("auto", "ai"):
+        return None
+    try:
+        import urllib.parse
+        q = urllib.parse.quote(f"{prompt}, cinematic, high detail, dramatic lighting, no text")
+        url = (f"https://image.pollinations.ai/prompt/{q}?width={config.WIDTH}&height={config.HEIGHT}"
+               f"&seed={seed}&nologo=true&model=flux")
+        r = requests.get(url, timeout=120)
+        r.raise_for_status()
+        if "image" not in r.headers.get("content-type", ""):
+            return None
+        with open(out, "wb") as f:
+            f.write(r.content)
+        img = Image.open(out).convert("RGB")
+        if img.size != (config.WIDTH, config.HEIGHT):
+            img = img.resize((config.WIDTH, config.HEIGHT))
+        return img
+    except Exception as e:
+        print(f"[visuals] AI image failed for '{prompt}': {e}")
+        return None
+
+
 def background(query, seed, out):
-    photo = pexels(query, out)
+    photo = ai_image(query, seed, out)
+    if photo is None and config.VISUALS != "plain":
+        photo = pexels(query, out) if config.VISUALS != "ai" or True else None
     img = photo or gradient(seed)
     # darken photos so captions stay readable; the gradient is already dark enough
     img = Image.blend(img, Image.new("RGB", img.size, (0, 0, 0)), 0.30 if photo else 0.0)

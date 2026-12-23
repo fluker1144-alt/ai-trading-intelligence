@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoTube</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12121c">
+<style>
+:root{--bg:#12121c;--card:#1d1d2b;--ink:#f2f2f7;--dim:#9a9ab0;--red:#e32b2b;--ok:#3ecf8e;--warn:#f5b942;--line:#2b2b3d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:16px;max-width:640px;margin:auto}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:15px;margin:0 0 10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
+input,textarea,select{width:100%;background:#12121c;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+textarea{min-height:64px}button{background:var(--red);color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:600;margin-top:10px}
+button.alt{background:#34344a}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.scene{border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px}
+.run{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.run a{color:var(--ink)}.ok{color:var(--ok)}.bad{color:var(--red)}.wait{color:var(--warn)}#msg{min-height:22px;color:var(--warn);font-size:14px}
+canvas{width:100%;max-width:270px;border-radius:12px;display:block;margin:10px auto}small{color:var(--dim)}
+</style></head><body>
+<h1>AutoTube</h1><div id="msg" role="status"></div>
+
+<section><h2>Connect</h2>
+<label for="repo">GitHub repo</label><input id="repo" value="fluker1144-alt/ai-trading-intelligence" autocapitalize="none">
+<label for="tok">GitHub token (stays on this phone only)</label><input id="tok" type="password" autocomplete="off" placeholder="github_pat_...">
+<small>Create at github.com/settings/personal-access-tokens: only this repo, permissions Actions: read and write, Contents: read and write.</small>
+<button id="save" class="alt">Save</button></section>
+
+<section><h2>Make a video</h2>
+<label for="topic">Topic (optional, empty = today's trend)</label><input id="topic" placeholder="e.g. Why UPI is so fast">
+<label for="mode">Mode</label><select id="mode"><option value="true">Test only (no upload, safe)</option><option value="false">Make and upload to YouTube</option></select>
+<button id="run">Start now</button></section>
+
+<section><h2>Recent runs</h2><div id="runs"><small>Connect first.</small></div><button id="ref" class="alt">Refresh</button></section>
+
+<section><h2>Edit next video</h2>
+<small>Fill this in and the next run uses your words instead of auto-writing.</small>
+<label for="title">Title (under 60 characters)</label><input id="title" maxlength="90">
+<label for="thumb">Poster big words (max 3)</label><input id="thumb" maxlength="30">
+<label for="hook">Hook (first spoken line)</label><input id="hook">
+<label>Scenes: what the voice says, and a photo search</label><div id="scenes"></div>
+<button id="addsc" class="alt">+ Scene</button>
+<label for="desc">Description</label><textarea id="desc"></textarea>
+<label for="tags">Tags, comma separated</label><input id="tags">
+<canvas id="cv" width="540" height="960" aria-label="Poster preview"></canvas>
+<div class="row"><button id="prev" class="alt">Preview poster</button><button id="savenext">Save to next video</button></div></section>
+
+<script>
+const $=i=>document.getElementById(i),st=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},
+sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const say=t=>$("msg").textContent=t;
+$("repo").value=st("repo")||$("repo").value;$("tok").value=st("tok");
+const H=()=>({Authorization:"Bearer "+$("tok").value.trim(),Accept:"application/vnd.github+json","Content-Type":"application/json"});
+const API=()=>"https://api.github.com/repos/"+$("repo").value.trim();
+async function gh(path,opt){const r=await fetch(API()+path,{headers:H(),...opt});
+ if(!r.ok){let m="";try{m=(await r.json()).message}catch(e){}throw new Error(r.status+" "+m)}return r.status==204?{}:r.json()}
+$("save").onclick=()=>{sv("repo",$("repo").value);sv("tok",$("tok").value);say("Saved on this phone.");runs()};
+$("run").onclick=async()=>{try{say("Starting...");const inputs={dry_run:$("mode").value};if($("topic").value.trim())inputs.topic=$("topic").value.trim();
+ await gh("/actions/workflows/autotube-daily.yml/dispatches",{method:"POST",body:JSON.stringify({ref:"main",inputs})});
+ say("Started. It takes about 3-5 minutes. Tap Refresh, then open the run to download the video and poster.");setTimeout(runs,4000)}catch(e){say("Could not start: "+e.message)}};
+async function runs(){try{const d=await gh("/actions/workflows/autotube-daily.yml/runs?per_page=5");
+ $("runs").innerHTML=d.workflow_runs.map(r=>{const s=r.status!=="completed"?["running","wait"]:r.conclusion==="success"?["done","ok"]:["failed","bad"];
+ return `<div class="run"><a href="${r.html_url}" target="_blank" rel="noopener">${new Date(r.created_at).toLocaleString()}</a><span class="${s[1]}">${s[0]}</span></div>`}).join("")||"<small>No runs yet.</small>"}
+ catch(e){$("runs").innerHTML="<small>"+e.message+"</small>"}}
+$("ref").onclick=runs;
+function addScene(n="",v=""){const d=document.createElement("div");d.className="scene";
+ d.innerHTML='<textarea class="n" placeholder="What the voice says"></textarea><input class="v" placeholder="Photo search, e.g. mobile payment"><button class="alt rm">Remove</button>';
+ d.querySelector(".n").value=n;d.querySelector(".v").value=v;d.querySelector(".rm").onclick=()=>d.remove();$("scenes").appendChild(d)}
+$("addsc").onclick=()=>addScene();addScene();addScene();
+function poster(){const c=$("cv"),x=c.getContext("2d"),W=540,Hh=960;const g=x.createLinearGradient(0,0,0,Hh);g.addColorStop(0,"#0f2044");g.addColorStop(1,"#581c87");x.fillStyle=g;x.fillRect(0,0,W,Hh);
+ x.fillStyle="#e32b2b";x.beginPath();x.roundRect(30,50,130,46,12);x.fill();x.fillStyle="#fff";x.font="bold 26px sans-serif";x.fillText("NEW",58,84);
+ const wrap=(t,fs,y,col)=>{x.font="bold "+fs+"px sans-serif";x.textAlign="center";x.fillStyle=col;x.strokeStyle="#000";x.lineWidth=fs/7;let line="",yy=y;
+  for(const w of t.split(" ")){const test=line?line+" "+w:w;if(x.measureText(test).width>W*.84&&line){x.strokeText(line,W/2,yy);x.fillText(line,W/2,yy);line=w;yy+=fs*1.25}else line=test}
+  x.strokeText(line,W/2,yy);x.fillText(line,W/2,yy);return yy};
+ const e=wrap($("title").value||"Your title here",50,210,"#ffeb3b");wrap($("hook").value,26,e+60,"#fff");x.textAlign="start"}
+$("prev").onclick=poster;poster();
+$("savenext").onclick=async()=>{try{const sc=[...document.querySelectorAll(".scene")].map(d=>({narration:d.querySelector(".n").value.trim(),visual:d.querySelector(".v").value.trim()||"abstract"})).filter(s=>s.narration);
+ if(!$("title").value.trim()||!sc.length||!$("hook").value.trim())return say("Add a title, a hook and at least one scene.");
+ const obj={topic:$("title").value.trim(),title:$("title").value.trim(),thumb_text:$("thumb").value.trim(),description:$("desc").value.trim(),
+  tags:$("tags").value.split(",").map(t=>t.trim()).filter(Boolean),hooks:[$("hook").value.trim()],scenes:sc};
+ let sha;try{sha=(await gh("/contents/autotube/data/next.json")).sha}catch(e){}
+ const b64=btoa(unescape(encodeURIComponent(JSON.stringify(obj,null,2))));
+ await gh("/contents/autotube/data/next.json",{method:"PUT",body:JSON.stringify({message:"AutoTube: edited next video",content:b64,...(sha?{sha}:{})})});
+ say("Saved. The next run will use it.")}catch(e){say("Could not save: "+e.message)}};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(st("tok"))runs();
+</script></body></html>

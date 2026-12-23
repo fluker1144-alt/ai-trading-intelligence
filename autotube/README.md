@@ -60,3 +60,9 @@ Local test without uploading: `python3 -m autotube.main --dry-run` (needs ffmpeg
 
 ## Editing a video before it is made (the "editor")
 Copy `data/next.json.example` to `data/next.json` in the GitHub web editor and change the title, hooks, narration lines and photo search words. The next run uses your text instead of auto-writing, then moves it to `data/used/`. Every run also saves a poster (`...-poster.png`) next to the video. Set repo Variables `MUSIC_MOOD` (calm, upbeat, dark) and `CHANNEL_NAME` (printed on the poster).
+
+## Phone app
+`autotube/app/` is an installable web app (open it in Chrome on your phone, menu, "Add to Home screen"). Paste a GitHub token once (repo-only, Actions + Contents read/write), then: start a video, watch run status, edit the next video's script and preview the poster. If the site is served by GitHub Pages from `main`, it is at `https://fluker1144-alt.github.io/ai-trading-intelligence/autotube/app/`.
+
+## AI graphics
+`VISUALS=auto` (default) tries free AI-generated images (Pollinations, no key) for each scene, then Pexels stock photos, then generated gradients. Set `VISUALS=stock` or `plain` to turn AI images off. Real text-to-video models need a GPU and are not free for daily use, so scenes are AI images with slow camera motion, not AI-generated clips.
