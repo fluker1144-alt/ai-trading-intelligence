@@ -27,7 +27,16 @@ def main():
              else trends.pick_topic(done))
     print(f"[topic] {topic['topic']}  (from {topic['source']})")
 
-    script = scriptgen.generate(topic)
+    nxt = os.path.join(ROOT, "data", "next.json")
+    override = None
+    if os.path.exists(nxt) and os.path.getsize(nxt) > 2:
+        try:  # YOUR EDITED SCRIPT: written by hand in data/next.json, used instead of auto-writing
+            override = json.load(open(nxt, encoding="utf-8"))
+            topic = {"topic": override.get("topic") or override["title"], "context": "", "traffic": "", "source": "next.json"}
+            print("[script] using your edited data/next.json")
+        except Exception as e:
+            print(f"[script] next.json is invalid ({e}); writing automatically instead")
+    script = scriptgen.finalize(override, topic, "you") if override else scriptgen.generate(topic)
     print(f"[script] writer={script['writer']} hook_score={script['hook_score']} title={script['title']!r}")
     os.makedirs(a.out, exist_ok=True)
     stamp = datetime.date.today().isoformat()
@@ -51,6 +60,9 @@ def main():
         return 0
     vid = youtube.upload(res["video"], script, res["thumb"])
     print(f"[upload] done https://youtube.com/watch?v={vid}")
+    if override:
+        os.makedirs(os.path.join(ROOT, "data", "used"), exist_ok=True)
+        os.replace(nxt, os.path.join(ROOT, "data", "used", f"{stamp}.json"))
     state["done"].append({"topic": topic["topic"], "date": stamp, "video_id": vid})
     state["done"] = state["done"][-400:]
     with open(STATE, "w", encoding="utf-8") as f:

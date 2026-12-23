@@ -2,6 +2,7 @@
 no Content ID claim, and nothing to download. A soft evolving pad over a slow chord loop."""
 import random, wave
 import numpy as np
+from . import config
 
 SR = 44100
 # minor-ish and major-ish progressions as semitone offsets from the root
@@ -14,11 +15,14 @@ PROGRESSIONS = [
 
 def make(path, seconds, seed):
     rng = random.Random(seed)
+    mood = config.MUSIC_MOOD
     root = 110.0 * 2 ** (rng.choice([0, 2, 3, 5, 7]) / 12)
-    prog = rng.choice(PROGRESSIONS)
+    if mood == "dark":
+        root /= 2
+    prog = PROGRESSIONS[1] if mood == "upbeat" else (PROGRESSIONS[2] if mood == "dark" else rng.choice(PROGRESSIONS))
     n = int((seconds + 2) * SR)
     t = np.arange(n) / SR
-    chord_len = 4.0
+    chord_len = 2.0 if mood == "upbeat" else 4.0
     out = np.zeros((2, n))
     for ci in range(int(np.ceil((seconds + 2) / chord_len))):
         s0, s1 = int(ci * chord_len * SR), min(n, int((ci + 1) * chord_len * SR + SR))  # 1s overlap

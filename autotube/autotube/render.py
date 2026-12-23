@@ -49,7 +49,9 @@ def build(script, workdir, out_path, seed):
          "-movflags", "+faststart", "-t", f"{total:.3f}", out_path])
     thumb = visuals.thumbnail(bg_first, script.get("thumb_text") or script["topic"][:20],
                               os.path.join(workdir, "thumb.jpg"))
-    return {"video": out_path, "thumb": thumb, "seconds": total}
+    poster = visuals.poster(bg_first, script["title"], script["hook"],
+                            os.path.join(os.path.dirname(out_path), os.path.basename(out_path)[:-4] + "-poster.png"))
+    return {"video": out_path, "thumb": thumb, "poster": poster, "seconds": total}
 
 
 def seed_for(topic):

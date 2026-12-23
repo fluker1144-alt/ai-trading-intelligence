@@ -57,3 +57,6 @@ Optional **Variables** (same page, *Variables* tab): `TREND_GEO` (IN, US...), `N
 `autotube/` pipeline code · `vendor/` MIT hook and title scorers from youtube-agent-skill · `data/state.json` list of covered topics · `data/blocklist.txt` topics to skip · `tools/get_refresh_token.py` one-time sign-in helper · `tests/` offline tests (`python3 -m unittest discover tests`).
 
 Local test without uploading: `python3 -m autotube.main --dry-run` (needs ffmpeg).
+
+## Editing a video before it is made (the "editor")
+Copy `data/next.json.example` to `data/next.json` in the GitHub web editor and change the title, hooks, narration lines and photo search words. The next run uses your text instead of auto-writing, then moves it to `data/used/`. Every run also saves a poster (`...-poster.png`) next to the video. Set repo Variables `MUSIC_MOOD` (calm, upbeat, dark) and `CHANNEL_NAME` (printed on the poster).

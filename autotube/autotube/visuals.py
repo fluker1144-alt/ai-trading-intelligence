@@ -118,3 +118,38 @@ def thumbnail(bg_path, text, out):
     d.text(((1280 - w) / 2, 270), text, font=f, fill=(255, 235, 59), stroke_width=10, stroke_fill=(0, 0, 0))
     img.save(out, "JPEG", quality=90)
     return out
+
+
+def poster(bg_path, title, hook, out):
+    """Full poster (9:16 for Shorts, 16:9 otherwise): background, big title, hook line, ribbon."""
+    W, H = config.WIDTH, config.HEIGHT
+    img = Image.open(bg_path).convert("RGB").resize((W, H))
+    img = Image.blend(img, Image.new("RGB", (W, H), (0, 0, 0)), 0.25).convert("RGBA")
+    d = ImageDraw.Draw(img)
+    clean = title.replace("#Shorts", "").strip()
+    size = int(W * (0.095 if H > W else 0.06))
+    f = _font(size, clean)
+    lines = textwrap.wrap(clean, max(8, int(W * 0.84 / (size * 0.58))))[:5]
+    y = int(H * 0.22)
+    for ln in lines:
+        w = d.textlength(ln, font=f)
+        d.text(((W - w) / 2, y), ln, font=f, fill=(255, 235, 59), stroke_width=max(4, size // 12),
+               stroke_fill=(0, 0, 0))
+        y += int(size * 1.25)
+    f2 = _font(int(size * 0.5), hook)
+    y += int(size * 0.5)
+    for ln in textwrap.wrap(hook, max(10, int(W * 0.84 / (size * 0.5 * 0.58))))[:4]:
+        w = d.textlength(ln, font=f2)
+        d.text(((W - w) / 2, y), ln, font=f2, fill=(255, 255, 255), stroke_width=4, stroke_fill=(0, 0, 0))
+        y += int(size * 0.62)
+    rb = _font(int(size * 0.55), "NEW")
+    d.rounded_rectangle([int(W * 0.06), int(H * 0.06), int(W * 0.06) + int(size * 2.6), int(H * 0.06) + int(size * 0.9)],
+                        radius=24, fill=(220, 30, 30, 255))
+    d.text((int(W * 0.06) + int(size * 0.5), int(H * 0.06) + int(size * 0.14)), "NEW", font=rb, fill=(255, 255, 255, 255))
+    if config.CHANNEL_NAME:
+        f3 = _font(int(size * 0.45), config.CHANNEL_NAME)
+        w = d.textlength(config.CHANNEL_NAME, font=f3)
+        d.text(((W - w) / 2, int(H * 0.92)), config.CHANNEL_NAME, font=f3, fill=(255, 255, 255), stroke_width=3,
+               stroke_fill=(0, 0, 0))
+    img.convert("RGB").save(out, "PNG")
+    return out

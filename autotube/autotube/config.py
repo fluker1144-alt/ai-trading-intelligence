@@ -16,6 +16,7 @@ VOICE = env("TTS_VOICE", "en-IN-NeerjaNeural")  # any edge-tts voice, e.g. hi-IN
 VIDEO_FORMAT = env("VIDEO_FORMAT", "short")     # short (1080x1920) | landscape (1920x1080)
 TARGET_SECONDS = int(env("TARGET_SECONDS", "45" if VIDEO_FORMAT == "short" else "180"))
 CHANNEL_NAME = env("CHANNEL_NAME", "")
+MUSIC_MOOD = env("MUSIC_MOOD", "calm")          # calm | upbeat | dark
 
 # --- free AI (all optional; without them a no-AI template script is used) ----
 GEMINI_API_KEY = env("GEMINI_API_KEY")          # free at aistudio.google.com

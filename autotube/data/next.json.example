@@ -1,0 +1,13 @@
+{
+  "topic": "Your topic",
+  "title": "Your title under 60 characters",
+  "thumb_text": "BIG WORDS",
+  "description": "Two sentences about the video.",
+  "tags": ["tag1", "tag2"],
+  "hooks": ["Your best first spoken line?", "A second option?"],
+  "scenes": [
+    {"narration": "First sentence the voice will say.", "visual": "search words for stock photo"},
+    {"narration": "Second sentence.", "visual": "another photo search"},
+    {"narration": "Follow for tomorrow's topic.", "visual": "city night"}
+  ]
+}
