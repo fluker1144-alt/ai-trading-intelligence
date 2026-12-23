@@ -63,7 +63,7 @@ def _template(topic):
     return {"hooks": [f"Why is everyone suddenly talking about {t}?",
                       f"Here is what you should know about {t} today.",
                       f"{t}: what you need to know before you scroll on."],
-            "scenes": scenes, "title": t[:60], "thumb_text": "WHAT'S UP?",
+            "scenes": scenes, "title": t, "thumb_text": "WHAT'S UP?",
             "description": f"A quick explainer on {t}, based on today's public headlines.",
             "tags": [w for w in re.findall(r"[A-Za-z]{4,}", t)][:8] or ["trending"]}
 
