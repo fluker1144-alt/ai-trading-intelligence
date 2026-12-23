@@ -28,6 +28,13 @@ def _espeak(text, out):
     os.remove(wav)
 
 
+def _flite(text, out):
+    """Last resort: the flite voice built into most ffmpeg builds. Robotic, but always there."""
+    safe = text.replace("\\", " ").replace("'", "").replace(":", ",").replace("%", " percent")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+                    f"flite=text='{safe}':voice=slt", "-q:a", "4", out], check=True)
+
+
 def _fake(text, out):
     secs = max(1.0, len(text.split()) / 2.5)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
@@ -40,7 +47,7 @@ def synth(text, out):
         _fake(text, out)
         return duration(out)
     last = None
-    for name, fn in (("edge-tts", _edge), ("espeak", _espeak)):
+    for name, fn in (("edge-tts", _edge), ("espeak", _espeak), ("flite", _flite)):
         try:
             fn(text, out)
             if os.path.exists(out) and os.path.getsize(out) > 1000:
