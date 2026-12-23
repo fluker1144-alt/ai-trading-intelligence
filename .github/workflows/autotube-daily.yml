@@ -75,6 +75,7 @@ jobs:
           path: |
             autotube/out/*.mp4
             autotube/out/*.json
+            autotube/out/*.txt
           retention-days: 7
           if-no-files-found: ignore
 

@@ -42,8 +42,13 @@ def main():
         return 0
     missing = [k for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN") if not getattr(config, k)]
     if missing:
-        print(f"[upload] FAILED: missing secrets {missing}. See README step 3.")
-        return 2
+        # No YouTube login stored yet: still deliver a ready-to-post video + copy-paste text.
+        with open(os.path.join(a.out, f"{stamp}-UPLOAD-ME.txt"), "w", encoding="utf-8") as f:
+            f.write(f"TITLE:\n{script['title']}\n\nDESCRIPTION:\n{script['description']}\n\n"
+                    f"TAGS:\n{', '.join(script['tags'])}\n")
+        print("[upload] no YouTube secrets set: video is ready to download and post by hand "
+              "(see the 'video' artifact of this run). Add the 3 secrets to make this automatic.")
+        return 0
     vid = youtube.upload(res["video"], script, res["thumb"])
     print(f"[upload] done https://youtube.com/watch?v={vid}")
     state["done"].append({"topic": topic["topic"], "date": stamp, "video_id": vid})
