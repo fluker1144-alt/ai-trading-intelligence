@@ -1,0 +1,160 @@
+
+> time-machine-ai-day-trader@1.0.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# Subtest: sma/ema basics
+ok 1 - sma/ema basics
+  ---
+  duration_ms: 1.074445
+  ...
+# Subtest: rsi extremes
+ok 2 - rsi extremes
+  ---
+  duration_ms: 0.261871
+  ...
+# Subtest: macd/atr produce finite values
+ok 3 - macd/atr produce finite values
+  ---
+  duration_ms: 0.437152
+  ...
+# Subtest: vwap resets each IST day
+ok 4 - vwap resets each IST day
+  ---
+  duration_ms: 0.674577
+  ...
+# Subtest: validateCandles drops malformed rows
+ok 5 - validateCandles drops malformed rows
+  ---
+  duration_ms: 0.304615
+  ...
+# Subtest: SMC: events are only knowable at/after their `at` index and state has NO look-ahead
+ok 6 - SMC: events are only knowable at/after their `at` index and state has NO look-ahead
+  ---
+  duration_ms: 3.264474
+  ...
+# Subtest: signal evaluation has no look-ahead
+ok 7 - signal evaluation has no look-ahead
+  ---
+  duration_ms: 10.619286
+  ...
+# Subtest: signal structure: levels ordered, RR consistent, id deterministic
+ok 8 - signal structure: levels ordered, RR consistent, id deterministic
+  ---
+  duration_ms: 14.921428
+  ...
+# Subtest: costs: brokerage cap, STT only on sell, stamp only on buy
+ok 9 - costs: brokerage cap, STT only on sell, stamp only on buy
+  ---
+  duration_ms: 0.340759
+  ...
+# Subtest: position sizing & the spec example (XYZ 1000/980/1030/1050)
+ok 10 - position sizing & the spec example (XYZ 1000/980/1030/1050)
+  ---
+  duration_ms: 0.540417
+  ...
+# Subtest: backtest: next-bar-open fill, stop-first on ambiguous bar, costs applied
+ok 11 - backtest: next-bar-open fill, stop-first on ambiguous bar, costs applied
+  ---
+  duration_ms: 1.736913
+  ...
+# Subtest: backtest: results for early trades unchanged when future data appended
+ok 12 - backtest: results for early trades unchanged when future data appended
+  ---
+  duration_ms: 3.574858
+  ...
+# Subtest: every built-in strategy runs and yields sane stats
+ok 13 - every built-in strategy runs and yields sane stats
+  ---
+  duration_ms: 14.343014
+  ...
+# Subtest: custom strategy builder
+ok 14 - custom strategy builder
+  ---
+  duration_ms: 3.472024
+  ...
+# Subtest: summarize handles empty and drawdown
+ok 15 - summarize handles empty and drawdown
+  ---
+  duration_ms: 0.192898
+  ...
+# Subtest: lifecycle: pending→active→targets, stop-first, expiry, dedupe
+ok 16 - lifecycle: pending→active→targets, stop-first, expiry, dedupe
+  ---
+  duration_ms: 0.458245
+  ...
+# Subtest: dedupeOpen: one open signal per symbol/tf/direction
+ok 17 - dedupeOpen: one open signal per symbol/tf/direction
+  ---
+  duration_ms: 0.191606
+  ...
+# Subtest: freshness never reports live; flags stale
+ok 18 - freshness never reports live; flags stale
+  ---
+  duration_ms: 0.210003
+  ...
+# Subtest: parseYahoo: converts, validates and drops null/inconsistent rows
+ok 19 - parseYahoo: converts, validates and drops null/inconsistent rows
+  ---
+  duration_ms: 1.313681
+  ...
+# Subtest: parseYahoo: provider error is surfaced, not swallowed
+ok 20 - parseYahoo: provider error is surfaced, not swallowed
+  ---
+  duration_ms: 0.327339
+  ...
+# Subtest: parseRss: extracts https items only and decodes entities
+ok 21 - parseRss: extracts https items only and decodes entities
+  ---
+  duration_ms: 0.554407
+  ...
+# Subtest: keyOf sanitises symbols for file names
+ok 22 - keyOf sanitises symbols for file names
+  ---
+  duration_ms: 1.096547
+  ...
+# Subtest: parseEquityCsv: keeps EQ series only, handles quoted commas
+ok 23 - parseEquityCsv: keeps EQ series only, handles quoted commas
+  ---
+  duration_ms: 1.43286
+  ...
+# Subtest: analyseSymbol: stale feed yields no signals; short history yields nothing
+ok 24 - analyseSymbol: stale feed yields no signals; short history yields nothing
+  ---
+  duration_ms: 8.115036
+  ...
+# universe: 521 symbols — NSE equity list (live download); mode=full
+# [daily (all NSE EQ, incremental)] ok=520/521 errors=1 skipped(time budget)=0 penalty=0ms
+# [intraday 15m (top 30 liquid)] ok=30/30 errors=0 skipped(time budget)=0 penalty=0ms
+# [news] items=31 errors=0
+# done status=ok symbols=520 intraday=30 signals=364
+# universe: 521 symbols — NSE equity list (live download); mode=intraday
+# [daily (liquid refresh)] ok=30/30 errors=0 skipped(time budget)=0 penalty=0ms
+# [daily (backfill missing)] ok=0/1 errors=1 skipped(time budget)=0 penalty=0ms
+# [intraday 15m (top 30 liquid)] ok=30/30 errors=0 skipped(time budget)=0 penalty=0ms
+# [news] items=31 errors=0
+# done status=ok symbols=520 intraday=30 signals=364
+# Subtest: pipeline end-to-end: universe → files → index/scan/signals/manifest
+ok 25 - pipeline end-to-end: universe → files → index/scan/signals/manifest
+  ---
+  duration_ms: 1331.174674
+  ...
+# universe: 1 symbols — fallback short list (NSE download failed: HTTP 403); mode=full
+# [daily (all NSE EQ, incremental)] ok=0/1 errors=0 skipped(time budget)=1 penalty=0ms
+# [intraday 15m (top 0 liquid)] ok=0/0 errors=0 skipped(time budget)=0 penalty=0ms
+# [news] items=0 errors=2
+# done status=error symbols=0 intraday=0 signals=0
+# Subtest: pipeline survives an exhausted time budget (publishes what exists, never crashes)
+ok 26 - pipeline survives an exhausted time budget (publishes what exists, never crashes)
+  ---
+  duration_ms: 3.901475
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1415.10733
